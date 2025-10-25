@@ -5,32 +5,26 @@
  * GET /api/auth/me
  * Header: Authorization: Bearer <token>
  * Returns: { success: true, data: IUser } or error
+ * 
+ * Note: This route is protected by middleware.
+ * Middleware verifies the JWT and sets x-user-id header.
+ * This route just reads the user ID from the header.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
-import { verifyToken, extractTokenFromHeader } from '@/lib/jwt';
+import { getAuthenticatedUserId } from '@/lib/auth-helpers';
 import User from '@/models/User';
 import type { IApiResponse } from '@/types/api.types';
 import type { IUser } from '@/types/user.types';
 
 export async function GET(request: NextRequest) {
   try {
-    // Extract token from Authorization header
-    const authHeader = request.headers.get('authorization');
-    const token = extractTokenFromHeader(authHeader);
+    // Get user ID from middleware (which already verified the JWT)
+    const userId = getAuthenticatedUserId(request);
 
-    if (!token) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized' } as IApiResponse,
-        { status: 401 }
-      );
-    }
-
-    // Verify JWT token
-    const payload = verifyToken(token);
-
-    if (!payload || !payload.userId) {
+    // This should never happen if middleware is working correctly
+    if (!userId) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized' } as IApiResponse,
         { status: 401 }
@@ -40,8 +34,8 @@ export async function GET(request: NextRequest) {
     // Connect to database
     await connectToDatabase();
 
-    // Fetch user from database
-    const user = await User.findById(payload.userId);
+    // Fetch user from database using ID from middleware
+    const user = await User.findById(userId);
 
     if (!user) {
       return NextResponse.json(

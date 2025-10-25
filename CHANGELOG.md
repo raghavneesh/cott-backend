@@ -2,7 +2,68 @@
 
 All notable changes to this project are documented here.
 
-## [Latest] - Email Validation & Mobile OAuth Fixes
+## [Latest] - Edge Runtime JWT Fix & Middleware Authentication
+
+### Fixed - Edge Runtime Compatibility
+
+- 🔧 **Fixed middleware JWT verification failing with crypto error**
+  - Middleware runs in Edge Runtime (doesn't support Node.js `crypto` module)
+  - Added `jose` library for Edge Runtime compatibility
+  - Created `src/lib/jwt-edge.ts` with Edge-compatible JWT functions
+  - Tokens remain fully compatible between both libraries
+
+- ✅ **Dual JWT library setup**
+  - `jwt.ts` (jsonwebtoken) - For Node.js API routes
+  - `jwt-edge.ts` (jose) - For Edge Runtime middleware
+  - Both generate/verify standard JWT tokens (interchangeable)
+
+- ✅ **Comprehensive Edge Runtime documentation** (`EDGE_RUNTIME_JWT.md`)
+  - Explains why two libraries are needed
+  - When to use which library
+  - Token compatibility between libraries
+  - Migration guide from jsonwebtoken to jose
+
+### Added - Middleware Authentication Pattern
+
+- ✅ **Centralized authentication with middleware**
+  - Token verification happens once in middleware
+  - Protected routes read `x-user-id` from header
+  - No duplicate token verification in route handlers
+
+- ✅ **Authentication helper utilities** (`src/lib/auth-helpers.ts`)
+  - `getAuthenticatedUserId()` - Extract user ID from request
+  - `requireAuthentication()` - Throw if not authenticated
+  - Clean, reusable authentication pattern
+
+- ✅ **Comprehensive middleware documentation** (`MIDDLEWARE_AUTH.md`)
+  - Complete guide on middleware auth pattern
+  - Examples for creating new protected routes
+  - Performance benefits explained
+  - Common mistakes to avoid
+
+### Changed - Middleware Authentication
+
+- 🔧 **src/middleware.ts**: Enhanced with better comments
+  - Explains how middleware sets `x-user-id` header
+  - Lists special cases (`/api/auth/verify`, `/api/auth/google`)
+  - Clear instructions for adding new protected routes
+
+- 🔧 **src/app/api/auth/me/route.ts**: Simplified authentication
+  - Removed duplicate token verification
+  - Now reads `x-user-id` from middleware
+  - Uses `getAuthenticatedUserId()` helper
+  - Cleaner, more maintainable code
+
+### Performance Improvements
+
+- ⚡ **Eliminated duplicate token verification**
+  - Token verified once by middleware (not in every route)
+  - Faster response times for protected endpoints
+  - Reduced CPU usage
+
+---
+
+## [Previous] - Email Validation & Mobile OAuth Fixes
 
 ### Added
 - ✅ **Strict email validation** from Google OAuth

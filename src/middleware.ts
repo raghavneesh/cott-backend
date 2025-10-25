@@ -2,23 +2,46 @@
  * Next.js Middleware
  * Handles authentication and route protection
  * Runs before every request to protected routes
+ * 
+ * IMPORTANT: Middleware runs in Edge Runtime
+ * - Must use Edge-compatible JWT library (jose)
+ * - Cannot use Node.js modules like 'crypto'
+ * - Uses jwt-edge.ts instead of jwt.ts
+ * 
+ * How it works:
+ * 1. Checks if route is protected (listed in protectedApiRoutes)
+ * 2. Extracts JWT token from Authorization header
+ * 3. Verifies token validity (using Edge-compatible jose library)
+ * 4. Sets x-user-id header with authenticated user ID
+ * 5. Protected routes can read x-user-id header (no need to re-verify token)
+ * 
+ * Special cases:
+ * - /api/auth/verify is NOT protected (it's specifically for verifying tokens)
+ * - /api/auth/google is NOT protected (it's for initial authentication)
  */
 
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { verifyToken, extractTokenFromHeader } from '@/lib/jwt';
+import { verifyTokenEdge, extractTokenFromHeader } from '@/lib/jwt-edge';
 
-// Define which routes require authentication
+// Define which frontend routes require authentication
 const protectedRoutes = ['/dashboard'];
 
 // Define which API routes require authentication
-const protectedApiRoutes = ['/api/auth/me'];
+// These routes will have x-user-id header set by middleware
+// Note: /api/auth/verify is intentionally NOT included (special case)
+const protectedApiRoutes = [
+  '/api/auth/me',
+  // Add more protected routes here as you build them
+  // Example: '/api/posts', '/api/profile', etc.
+];
 
 /**
  * Middleware function
  * Runs on every request to check authentication
+ * Note: Must be async because Edge Runtime JWT verification is async
  */
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Check if the current route is protected
@@ -43,28 +66,39 @@ export function middleware(request: NextRequest) {
 
   // Handle protected API routes
   if (isProtectedApiRoute) {
+    console.log('[Middleware] Protected route accessed:', pathname);
+    
     // Extract and verify JWT token
     const authHeader = request.headers.get('authorization');
+    console.log('[Middleware] Auth header present:', !!authHeader);
+    
     const token = extractTokenFromHeader(authHeader);
 
     if (!token) {
+      console.log('[Middleware] No token found in header');
       return NextResponse.json(
-        { success: false, error: 'Unauthorized' },
+        { success: false, error: 'No token provided' },
         { status: 401 }
       );
     }
 
-    const payload = verifyToken(token);
+    console.log('[Middleware] Token extracted, verifying with Edge Runtime...');
+    
+    // Verify token using Edge-compatible function (async!)
+    const payload = await verifyTokenEdge(token);
 
     if (!payload) {
+      console.log('[Middleware] Token verification failed');
       return NextResponse.json(
-        { success: false, error: 'Unauthorized' },
+        { success: false, error: 'Invalid or expired token' },
         { status: 401 }
       );
     }
 
-    // Token is valid, allow request to proceed
-    // We could attach user info to headers here if needed
+    console.log('[Middleware] Token valid, userId:', payload.userId);
+    
+    // Token is valid, attach user ID to request headers
+    // Protected routes can read this header instead of re-verifying token
     const requestHeaders = new Headers(request.headers);
     requestHeaders.set('x-user-id', payload.userId);
 
