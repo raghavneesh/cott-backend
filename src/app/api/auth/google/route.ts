@@ -45,9 +45,31 @@ export async function POST(request: NextRequest) {
       googleUserInfo = await exchangeCodeForUserInfo(body.code, body.redirectUri);
     } catch (error) {
       console.error('Google OAuth error:', error);
+      
+      // Handle specific validation errors with appropriate messages
+      let errorMessage = 'Failed to authenticate with Google';
+      let statusCode = 401;
+      
+      if (error instanceof Error) {
+        // Email-related errors - provide specific feedback
+        if (error.message.includes('Email not provided')) {
+          errorMessage = 'Email permission required. Please allow access to your email.';
+          statusCode = 403; // Forbidden - missing required permission
+        } else if (error.message.includes('Email not verified')) {
+          errorMessage = 'Email must be verified by Google. Please verify your email and try again.';
+          statusCode = 403;
+        } else if (error.message.includes('Invalid email format')) {
+          errorMessage = 'Invalid email received from Google. Please contact support.';
+          statusCode = 400; // Bad request
+        } else if (error.message.includes('Google user ID not provided')) {
+          errorMessage = 'Unable to identify Google account. Please try again.';
+          statusCode = 400;
+        }
+      }
+      
       return NextResponse.json(
-        { success: false, error: 'Failed to authenticate with Google' } as IGoogleAuthResponse,
-        { status: 401 }
+        { success: false, error: errorMessage } as IGoogleAuthResponse,
+        { status: statusCode }
       );
     }
 

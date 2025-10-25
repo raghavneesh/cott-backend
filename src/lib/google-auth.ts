@@ -73,17 +73,37 @@ export async function exchangeCodeForUserInfo(
 
     const { data } = await oauth2.userinfo.get();
 
-    // Validate required user information
-    if (!data.id || !data.email || !data.name) {
-      throw new Error('Incomplete user information from Google');
+    // Validate Google user ID
+    if (!data.id) {
+      throw new Error('Google user ID not provided');
     }
+
+    // Validate email - CRITICAL for authentication
+    if (!data.email) {
+      throw new Error('Email not provided by Google. User may have denied email permission.');
+    }
+
+    // Validate email format (basic check)
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(data.email)) {
+      throw new Error('Invalid email format received from Google');
+    }
+
+    // Check if email is verified by Google
+    // This is important for security - unverified emails can be changed
+    if (!data.verified_email) {
+      throw new Error('Email not verified by Google. Only verified emails are allowed.');
+    }
+
+    // Validate name (fallback to email if not provided)
+    const userName = data.name || data.email.split('@')[0] || 'User';
 
     // Return user information
     return {
       id: data.id,
       email: data.email,
-      verified_email: data.verified_email || false,
-      name: data.name,
+      verified_email: data.verified_email,
+      name: userName,
       given_name: data.given_name || '',
       family_name: data.family_name || '',
       picture: data.picture || '',
@@ -91,6 +111,21 @@ export async function exchangeCodeForUserInfo(
     };
   } catch (error) {
     console.error('Error exchanging Google authorization code:', error);
+    
+    // If it's already our custom error message, preserve it
+    if (error instanceof Error) {
+      // Check if it's one of our validation errors
+      if (
+        error.message.includes('Email not provided') ||
+        error.message.includes('Email not verified') ||
+        error.message.includes('Invalid email format') ||
+        error.message.includes('Google user ID not provided')
+      ) {
+        throw error; // Preserve the specific error message
+      }
+    }
+    
+    // Generic error for other cases (network, auth failures, etc.)
     throw new Error('Failed to authenticate with Google');
   }
 }

@@ -11,8 +11,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { verifyToken, extractTokenFromHeader } from '@/lib/jwt';
 import User from '@/models/User';
-import { IVerifyTokenResponse } from '@/types/auth.types';
-import { IUser } from '@/types/user.types';
+import type { IVerifyTokenResponse } from '@/types/auth.types';
+import type { IUser } from '@/types/user.types';
 
 export async function GET(request: NextRequest) {
   try {

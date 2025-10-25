@@ -280,6 +280,68 @@ Get a fresh authorization code from:
 
 ---
 
+---
+
+## Error: Email Not Provided / Not Verified
+
+### Problem
+```
+Email permission required. Please allow access to your email.
+```
+or
+```
+Email must be verified by Google. Please verify your email and try again.
+```
+
+### Causes
+
+**Email Not Provided:**
+- User denied email permission during Google Sign-In
+- Email scope not requested in app configuration
+- Google account doesn't have an email (rare)
+
+**Email Not Verified:**
+- User hasn't verified their email with Google
+- Email was recently added to Google account but not yet verified
+- New Google account with pending verification
+
+### Solutions
+
+#### For Email Not Provided:
+
+**1. Check Mobile App Configuration:**
+```typescript
+GoogleSignin.configure({
+  webClientId: GOOGLE_WEB_CLIENT_ID,
+  offlineAccess: true,
+  scopes: ['email', 'profile'], // ✅ Must include 'email'
+});
+```
+
+**2. Verify Google Cloud Console:**
+- Go to OAuth consent screen
+- Ensure `.../auth/userinfo.email` scope is included
+- Save and redeploy if changes made
+
+**3. Re-authenticate:**
+- User must sign out and sign in again
+- Grant email permission when prompted
+
+#### For Email Not Verified:
+
+**1. User must verify email with Google:**
+- Go to https://myaccount.google.com/email
+- Verify the email address
+- Try signing in again
+
+**2. Check Validation Settings:**
+
+If you want to allow unverified emails (NOT RECOMMENDED for security):
+
+See `EMAIL_VALIDATION.md` for detailed options and security implications.
+
+---
+
 ## Need More Help?
 
 1. Check the full error stack trace in your terminal
@@ -288,6 +350,7 @@ Get a fresh authorization code from:
 4. Check Google Cloud Console configuration
 5. Review TESTING.md for proper testing procedures
 6. Check README.md for setup instructions
+7. See EMAIL_VALIDATION.md for email-specific issues
 
 ## Common Mistakes Checklist
 
