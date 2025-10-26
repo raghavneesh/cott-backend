@@ -5,7 +5,21 @@ Complete directory tree of the Cott Backend application.
 ```
 cott-backend/
 │
-├── 📁 .cursor/                          # Cursor IDE rules directory
+├── 📁 docs/                                 # All documentation
+│   ├── README.md                            # Documentation index
+│   ├── SETUP_CHECKLIST.md                   # Setup instructions
+│   ├── TESTING.md                           # Testing guide
+│   ├── TROUBLESHOOTING.md                   # Common issues and solutions
+│   ├── IMPLEMENTATION_SUMMARY.md             # What was built
+│   ├── PROJECT_STRUCTURE.md                 # This file
+│   ├── EMAIL_VALIDATION.md                  # Email validation guide
+│   ├── MIDDLEWARE_AUTH.md                   # Middleware authentication guide
+│   ├── EDGE_RUNTIME_JWT.md                  # Edge Runtime JWT guide
+│   ├── CHANGELOG.md                         # Version history
+│   ├── BACKEND_API_SPECIFICATION.md         # API specification
+│   └── BACKGROUND_SYNC_IMPLEMENTATION.md   # Background sync guide
+│
+├── 📁 .cursor/                              # Cursor IDE rules directory
 │   └── 📁 rules/                        # Modular best practice rules
 │       ├── api.mdc                      # API design principles
 │       ├── authentication.mdc           # Auth security practices
@@ -57,13 +71,9 @@ cott-backend/
 ├── 📄 .env.example                      # Environment variables template
 ├── 📄 .eslintrc.json                    # ESLint configuration
 ├── 📄 .gitignore                        # Git ignore rules
-├── 📄 IMPLEMENTATION_SUMMARY.md         # Implementation overview
 ├── 📄 next.config.js                    # Next.js configuration
 ├── 📄 package.json                      # Dependencies and scripts
-├── 📄 PROJECT_STRUCTURE.md              # This file
-├── 📄 README.md                         # Main documentation
-├── 📄 SETUP_CHECKLIST.md                # Setup guide
-├── 📄 TESTING.md                        # Testing instructions
+├── 📄 README.md                         # Project overview (points to docs/)
 └── 📄 tsconfig.json                     # TypeScript configuration
 ```
 
@@ -110,20 +120,27 @@ TypeScript type definitions for type safety across the application.
 
 ## Documentation Files
 
+All documentation is now organized in the `docs/` folder:
+
 | File | Description |
 |------|-------------|
-| `README.md` | Main project documentation |
-| `SETUP_CHECKLIST.md` | Step-by-step setup guide |
-| `TESTING.md` | Testing instructions and examples |
-| `IMPLEMENTATION_SUMMARY.md` | What was built and why |
-| `PROJECT_STRUCTURE.md` | This file - directory structure |
+| `docs/README.md` | Documentation index and navigation |
+| `docs/SETUP_CHECKLIST.md` | Step-by-step setup guide |
+| `docs/TESTING.md` | Testing instructions and examples |
+| `docs/IMPLEMENTATION_SUMMARY.md` | What was built and why |
+| `docs/PROJECT_STRUCTURE.md` | This file - directory structure |
+| `docs/EMAIL_VALIDATION.md` | Email validation guide |
+| `docs/MIDDLEWARE_AUTH.md` | Middleware authentication guide |
+| `docs/EDGE_RUNTIME_JWT.md` | Edge Runtime JWT guide |
+| `docs/CHANGELOG.md` | Version history and changes |
+| `docs/TROUBLESHOOTING.md` | Common issues and solutions |
 
 ## File Counts
 
 - **Total Files:** 30+
 - **TypeScript Files:** 18
 - **Configuration Files:** 5
-- **Documentation Files:** 5
+- **Documentation Files:** 12 (in docs/ folder)
 - **Cursor Rules:** 6
 
 ## Key Features by Directory
@@ -242,10 +259,13 @@ Provide Context to Components
 → Review `src/types/*.ts` files
 
 **Need setup help?**
-→ Read `SETUP_CHECKLIST.md`
+→ Read `docs/SETUP_CHECKLIST.md`
 
 **Need to test?**
-→ Follow `TESTING.md`
+→ Follow `docs/TESTING.md`
+
+**Need documentation?**
+→ Start with `docs/README.md`
 
 ## Maintenance
 

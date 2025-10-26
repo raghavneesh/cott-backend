@@ -4,7 +4,7 @@
  */
 
 import jwt from 'jsonwebtoken';
-import { IJWTPayload } from '@/types/auth.types';
+import type { IJWTPayload } from '@/types/auth.types';
 
 /**
  * Generate a JWT token for a user
@@ -23,13 +23,16 @@ export function generateToken(userId: string): string {
   };
 
   // Sign and return the token
-  const token = jwt.sign(
-    payload,
-    process.env.JWT_SECRET,
-    {
-      expiresIn: process.env.JWT_EXPIRES_IN || '7d',
-    }
-  );
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error('JWT_SECRET environment variable is not set');
+  }
+  
+  const options: jwt.SignOptions = {
+    expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  } as jwt.SignOptions;
+  
+  const token = jwt.sign(payload, secret, options);
 
   return token;
 }
@@ -74,6 +77,6 @@ export function extractTokenFromHeader(authHeader: string | null): string | null
     return null;
   }
 
-  return parts[1];
+  return parts[1] || null;
 }
 

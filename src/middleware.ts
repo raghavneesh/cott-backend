@@ -32,6 +32,8 @@ const protectedRoutes = ['/dashboard'];
 // Note: /api/auth/verify is intentionally NOT included (special case)
 const protectedApiRoutes = [
   '/api/auth/me',
+  '/api/lists',
+  '/api/sync',
   // Add more protected routes here as you build them
   // Example: '/api/posts', '/api/profile', etc.
 ];

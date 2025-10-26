@@ -4,7 +4,7 @@
  */
 
 import mongoose, { Schema, Model } from 'mongoose';
-import { IUserAuthDocument } from '@/types/user.types';
+import type { IUserAuthDocument } from '@/types/user.types';
 
 // Define UserAuth schema with validation
 const userAuthSchema = new Schema<IUserAuthDocument>(

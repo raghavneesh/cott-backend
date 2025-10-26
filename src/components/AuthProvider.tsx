@@ -6,7 +6,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { IUser } from '@/types/user.types';
+import type { IUser } from '@/types/user.types';
 
 // Auth context interface
 interface AuthContextType {

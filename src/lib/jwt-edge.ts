@@ -7,7 +7,7 @@
  */
 
 import { jwtVerify, SignJWT } from 'jose';
-import { IJWTPayload } from '@/types/auth.types';
+import type { IJWTPayload } from '@/types/auth.types';
 
 /**
  * Get JWT secret as Uint8Array (required by jose)
@@ -87,7 +87,7 @@ export function extractTokenFromHeader(authHeader: string | null): string | null
     return null;
   }
 
-  return parts[1];
+  return parts[1] || null;
 }
 
 /**

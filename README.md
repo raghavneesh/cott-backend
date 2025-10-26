@@ -1,337 +1,156 @@
 # Cott Backend
 
-A TypeScript-first Next.js application with Google OAuth authentication designed for mobile app integration. Built with App Router, MongoDB, and JWT tokens.
+A TypeScript-first Next.js application with Google OAuth authentication designed for mobile app integration.
 
-## Features
-
-- ✅ Next.js 14+ with App Router
-- ✅ TypeScript with strict mode
-- ✅ MongoDB with Mongoose ODM
-- ✅ Google OAuth authentication (authorization code exchange)
-- ✅ JWT token-based authentication
-- ✅ Separate models for public and sensitive data
-- ✅ API-first architecture
-- ✅ Modular Cursor rules for best practices
-- ✅ Protected routes and middleware
-- ✅ Beautiful, responsive UI
-
-## Architecture
-
-### Authentication Flow
-
-1. Mobile app obtains Google authorization code from Google OAuth
-2. Mobile app sends code to backend via POST `/api/auth/google`
-3. Backend exchanges code with Google to get user information
-4. Backend checks if user exists in database (by Google ID)
-5. If new user, creates User and UserAuth records
-6. Backend generates JWT token with user ID
-7. Backend returns JWT token and user data to mobile app
-8. Mobile app stores token and includes it in subsequent requests
-
-### Data Model
-
-**User Model** (Public data - safe to expose via API)
-- email
-- name
-- picture
-- timestamps
-
-**UserAuth Model** (Sensitive data - never exposed via API)
-- userId (reference to User)
-- googleId
-- refreshToken (optional, encrypted)
-- provider (enum: 'google')
-- timestamps
-
-This separation ensures sensitive OAuth data is never accidentally exposed.
-
-## Setup
-
-### Prerequisites
-
-- Node.js 18+ 
-- MongoDB running locally or cloud instance
-- Google Cloud Console project with OAuth 2.0 credentials
-
-### Installation
+## 🚀 Quick Start
 
 1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
 
-```bash
-npm install
+2. **Setup environment:**
+   ```bash
+   cp .env.example .env.local
+   # Edit .env.local with your actual values
+   ```
+
+3. **Start development server:**
+   ```bash
+   npm run dev
+   ```
+
+4. **Open:** http://localhost:3000
+
+## 📚 Documentation
+
+All documentation is organized in the [`docs/`](./docs/) folder:
+
+### Getting Started
+- **[Setup Checklist](./docs/SETUP_CHECKLIST.md)** - Step-by-step setup guide
+- **[Testing Guide](./docs/TESTING.md)** - How to test all endpoints
+- **[Troubleshooting](./docs/TROUBLESHOOTING.md)** - Common issues and solutions
+
+### Architecture & Development
+- **[Project Structure](./docs/PROJECT_STRUCTURE.md)** - Directory tree and navigation
+- **[Implementation Summary](./docs/IMPLEMENTATION_SUMMARY.md)** - What was built and why
+- **[Middleware Authentication](./docs/MIDDLEWARE_AUTH.md)** - How middleware auth works
+- **[Edge Runtime JWT](./docs/EDGE_RUNTIME_JWT.md)** - JWT handling in Edge Runtime
+
+### Features
+- **[Email Validation](./docs/EMAIL_VALIDATION.md)** - Google OAuth email validation
+- **[Changelog](./docs/CHANGELOG.md)** - Version history and changes
+
+## 🏗️ Architecture
+
+- **Next.js 14+** with App Router
+- **TypeScript** with strict mode
+- **MongoDB** with Mongoose ODM
+- **Google OAuth** authentication (authorization code exchange)
+- **JWT tokens** for stateless authentication
+- **Edge Runtime** middleware for route protection
+- **Separate models** for public and sensitive data
+
+## 🔐 Authentication Flow
+
+```
+Mobile App → Google OAuth → Authorization Code → Backend → JWT Token
 ```
 
-2. **Configure environment variables:**
+1. Mobile app obtains Google authorization code
+2. Sends code to `POST /api/auth/google`
+3. Backend exchanges code for user info
+4. Creates/retrieves user in database
+5. Returns JWT token and user data
 
-Create a `.env.local` file in the root directory:
+## 📡 API Endpoints
 
-```bash
-# MongoDB Configuration
-MONGODB_URI=mongodb://localhost:27017/cott-backend
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/auth/google` | POST | Exchange Google code for JWT |
+| `/api/auth/verify` | GET | Verify JWT token |
+| `/api/auth/me` | GET | Get current user (protected) |
 
-# Google OAuth Configuration
-GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=your-google-client-secret
-
-# JWT Configuration
-JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
-JWT_EXPIRES_IN=7d
-
-# App Configuration
-NEXT_PUBLIC_API_URL=http://localhost:3000
-NODE_ENV=development
-```
-
-3. **Setup Google OAuth:**
-
-   - Go to [Google Cloud Console](https://console.cloud.google.com/)
-   - Create a new project or select existing one
-   - Enable Google+ API
-   - Go to Credentials → Create Credentials → OAuth 2.0 Client ID
-   - Configure OAuth consent screen
-   - Add authorized redirect URIs for your mobile app
-   - Copy Client ID and Client Secret to `.env.local`
-
-4. **Start MongoDB:**
+## 🛠️ Development
 
 ```bash
-# If using local MongoDB
-mongod
-
-# Or use MongoDB Atlas (cloud)
-```
-
-5. **Run development server:**
-
-```bash
+# Development
 npm run dev
+
+# Type checking
+npm run type-check
+
+# Linting
+npm run lint
+
+# Build
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+## 📦 Key Dependencies
 
-## API Endpoints
+- **next** - React framework
+- **mongoose** - MongoDB ODM
+- **googleapis** - Google OAuth
+- **jsonwebtoken** - JWT for Node.js runtime
+- **jose** - JWT for Edge Runtime
+- **typescript** - Type safety
 
-### Authentication
+## 🔧 Environment Variables
 
-#### POST `/api/auth/google`
+See [`.env.example`](./.env.example) for required variables:
 
-Exchange Google authorization code for JWT token and user data.
+- `MONGODB_URI` - MongoDB connection string
+- `GOOGLE_CLIENT_ID` - Google OAuth client ID
+- `GOOGLE_CLIENT_SECRET` - Google OAuth client secret
+- `JWT_SECRET` - JWT signing secret
+- `JWT_EXPIRES_IN` - Token expiration time
 
-**Request:**
-```json
-{
-  "code": "google-authorization-code"
-}
-```
-
-**Response (Success):**
-```json
-{
-  "success": true,
-  "token": "jwt-token",
-  "user": {
-    "_id": "user-id",
-    "email": "user@example.com",
-    "name": "User Name",
-    "picture": "https://...",
-    "createdAt": "2023-...",
-    "updatedAt": "2023-..."
-  }
-}
-```
-
-**Response (Error):**
-```json
-{
-  "success": false,
-  "error": "Error message"
-}
-```
-
-#### GET `/api/auth/verify`
-
-Verify JWT token and get user information.
-
-**Headers:**
-```
-Authorization: Bearer <jwt-token>
-```
-
-**Response (Success):**
-```json
-{
-  "success": true,
-  "user": {
-    "_id": "user-id",
-    "email": "user@example.com",
-    "name": "User Name",
-    "picture": "https://...",
-    "createdAt": "2023-...",
-    "updatedAt": "2023-..."
-  }
-}
-```
-
-#### GET `/api/auth/me`
-
-Get current authenticated user's information.
-
-**Headers:**
-```
-Authorization: Bearer <jwt-token>
-```
-
-**Response (Success):**
-```json
-{
-  "success": true,
-  "data": {
-    "_id": "user-id",
-    "email": "user@example.com",
-    "name": "User Name",
-    "picture": "https://...",
-    "createdAt": "2023-...",
-    "updatedAt": "2023-..."
-  }
-}
-```
-
-## Testing
-
-### Testing with cURL
-
-1. **Obtain Google authorization code from mobile app**
-
-2. **Login with Google:**
-
-```bash
-curl -X POST http://localhost:3000/api/auth/google \
-  -H "Content-Type: application/json" \
-  -d '{"code":"your-google-authorization-code"}'
-```
-
-3. **Verify token:**
-
-```bash
-curl -X GET http://localhost:3000/api/auth/verify \
-  -H "Authorization: Bearer your-jwt-token"
-```
-
-4. **Get current user:**
-
-```bash
-curl -X GET http://localhost:3000/api/auth/me \
-  -H "Authorization: Bearer your-jwt-token"
-```
-
-### Testing with Postman
-
-1. Import the endpoints into Postman
-2. Create environment variables for `baseUrl` and `token`
-3. Test each endpoint sequentially
-4. Save token from login response for subsequent requests
-
-## Project Structure
+## 📁 Project Structure
 
 ```
 cott-backend/
-├── .cursor/
-│   └── rules/              # Cursor IDE rules for code quality
-│       ├── general.mdc
-│       ├── typescript.mdc
-│       ├── nextjs.mdc
-│       ├── api.mdc
-│       ├── database.mdc
-│       └── authentication.mdc
+├── docs/                    # All documentation
 ├── src/
-│   ├── app/
-│   │   ├── api/
-│   │   │   └── auth/       # Authentication API routes
-│   │   │       ├── google/route.ts
-│   │   │       ├── verify/route.ts
-│   │   │       └── me/route.ts
-│   │   ├── dashboard/      # Protected dashboard page
-│   │   │   └── page.tsx
-│   │   ├── layout.tsx      # Root layout
-│   │   ├── page.tsx        # Home page
-│   │   └── globals.css     # Global styles
-│   ├── components/
-│   │   └── AuthProvider.tsx # Auth context provider
-│   ├── lib/
-│   │   ├── mongodb.ts      # Database connection
-│   │   ├── jwt.ts          # JWT utilities
-│   │   └── google-auth.ts  # Google OAuth utilities
-│   ├── models/
-│   │   ├── User.ts         # Public user model
-│   │   └── UserAuth.ts     # Sensitive auth model
-│   └── types/
-│       ├── user.types.ts   # User type definitions
-│       ├── auth.types.ts   # Auth type definitions
-│       └── api.types.ts    # API type definitions
-├── middleware.ts           # Route protection middleware
-├── package.json
-├── tsconfig.json
-├── next.config.js
-└── README.md
+│   ├── app/                 # Next.js App Router
+│   │   ├── api/auth/        # Authentication endpoints
+│   │   ├── dashboard/       # Protected pages
+│   │   └── page.tsx         # Home page
+│   ├── components/          # React components
+│   ├── lib/                 # Utility functions
+│   ├── models/              # Mongoose models
+│   ├── types/               # TypeScript types
+│   └── middleware.ts        # Route protection
+├── .cursor/rules/           # Cursor IDE rules
+└── package.json
 ```
 
-## Development Guidelines
+## 🚀 Production Deployment
 
-The project includes modular Cursor rules in `.cursor/rules/` that enforce:
-
-- **General**: Clean code, small files, comprehensive comments
-- **TypeScript**: Type safety, explicit types, strict mode
-- **Next.js**: App Router patterns, server vs client components
-- **API**: REST principles, consistent responses, security
-- **Database**: Mongoose patterns, data validation, query optimization
-- **Authentication**: OAuth security, JWT best practices, data separation
-
-## Security Best Practices
-
-1. **Never commit secrets** - Use environment variables
-2. **Separate sensitive data** - UserAuth model keeps secrets isolated
-3. **Validate inputs** - All API inputs are validated
-4. **Use HTTPS in production** - Secure token transmission
-5. **Strong JWT secrets** - Use cryptographically secure random strings
-6. **Token expiration** - Tokens expire after configured time
-7. **CORS configuration** - Configure allowed origins in production
-
-## Production Deployment
-
-1. Set up production MongoDB instance (MongoDB Atlas recommended)
+1. Set up production MongoDB (MongoDB Atlas recommended)
 2. Configure production environment variables
 3. Update CORS settings in `next.config.js`
-4. Set strong, random JWT_SECRET
-5. Configure Google OAuth production redirect URIs
-6. Deploy to Vercel, AWS, or your preferred platform
+4. Deploy to Vercel, AWS, or your preferred platform
 
-```bash
-npm run build
-npm start
-```
-
-## Troubleshooting
-
-### MongoDB Connection Error
-- Ensure MongoDB is running
-- Check MONGODB_URI in `.env.local`
-- Verify network connectivity
-
-### Google OAuth Error
-- Verify GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET
-- Check redirect URI configuration in Google Cloud Console
-- Ensure authorization code is fresh (they expire quickly)
-
-### JWT Token Error
-- Check JWT_SECRET is set
-- Verify token hasn't expired
-- Ensure Bearer format in Authorization header
-
-## License
+## 📄 License
 
 MIT
 
-## Support
+## 🤝 Contributing
 
-For issues and questions, please create an issue in the repository.
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Add tests if applicable
+5. Submit a pull request
 
+## 📞 Support
+
+For issues and questions:
+1. Check the [Troubleshooting Guide](./docs/TROUBLESHOOTING.md)
+2. Review the [Testing Guide](./docs/TESTING.md)
+3. Create an issue in the repository
+
+---
+
+**Ready to build?** Start with the [Setup Checklist](./docs/SETUP_CHECKLIST.md) 🚀

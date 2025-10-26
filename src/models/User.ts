@@ -4,7 +4,7 @@
  */
 
 import mongoose, { Schema, Model } from 'mongoose';
-import { IUserDocument } from '@/types/user.types';
+import type { IUserDocument } from '@/types/user.types';
 
 // Define User schema with validation
 const userSchema = new Schema<IUserDocument>(
