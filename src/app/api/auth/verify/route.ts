@@ -91,6 +91,11 @@ export async function GET(request: NextRequest) {
       picture: user.picture,
       userType: user.userType,
       retailerProfileId: user.retailerProfileId?.toString(),
+      attachedRetailers: user.attachedRetailers?.map((ar) => ({
+        retailerId: ar.retailerId.toString(),
+        attachedAt: ar.attachedAt,
+        lastUsed: ar.lastUsed,
+      })) || [],
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };

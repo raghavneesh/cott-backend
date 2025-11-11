@@ -3,7 +3,7 @@
  * /api/lists/{id}/assign:
  *   post:
  *     summary: Assign a list to a retailer
- *     description: Assign a grocery list to a retailer. Only the list owner can assign lists. Once assigned, a list cannot be reassigned to another retailer.
+ *     description: Assign a grocery list to a retailer. Only the list owner can assign lists. The retailer must be attached to the user's account. Once assigned, a list cannot be reassigned to another retailer.
  *     tags: [Lists, Retailers]
  *     security:
  *       - bearerAuth: []
@@ -53,7 +53,7 @@
  *             schema:
  *               $ref: '#/components/schemas/Error'
  *       403:
- *         description: Only list owner can assign lists
+ *         description: Only list owner can assign lists, or retailer is not attached to user account
  *         content:
  *           application/json:
  *             schema:
@@ -82,6 +82,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { getAuthenticatedUserId } from '@/lib/auth-helpers';
 import { isListOwner } from '@/lib/list-permissions';
+import { isRetailerAttached, updateRetailerLastUsed } from '@/lib/retailer-helpers';
 import List from '@/models/List';
 import User from '@/models/User';
 import type { IAssignListToRetailerRequest } from '@/types/list.types';
@@ -146,6 +147,17 @@ export async function POST(
       );
     }
 
+    // Check if retailer is attached to user's account
+    // Users can only assign lists to retailers they have attached
+    // Note: Future scope - could auto-attach retailer here if needed
+    const retailerIsAttached = await isRetailerAttached(userId, body.retailerId);
+    if (!retailerIsAttached) {
+      return NextResponse.json(
+        { success: false, error: 'You must attach this retailer to your account before assigning lists. Use the attach retailer API endpoint first.' },
+        { status: 403 }
+      );
+    }
+
     // Find the list
     const list = await List.findById(listId);
     if (!list) {
@@ -169,6 +181,10 @@ export async function POST(
 
     // Save the list
     await list.save();
+
+    // Update the lastUsed timestamp for the attached retailer
+    // This allows sorting retailers by most recently used
+    await updateRetailerLastUsed(userId, body.retailerId);
 
     return NextResponse.json({ success: true, data: list });
 

@@ -3,6 +3,14 @@
  * Defines the structure for user data in the application
  */
 
+// Attached retailer metadata
+// Stores retailer reference with usage tracking
+export interface IAttachedRetailer {
+  retailerId: string;
+  attachedAt: Date;
+  lastUsed: Date;
+}
+
 // Public user data - safe to send via API
 export interface IUser {
   _id: string;
@@ -11,6 +19,7 @@ export interface IUser {
   picture?: string;
   userType: 'regular' | 'retailer';
   retailerProfileId?: string;
+  attachedRetailers?: IAttachedRetailer[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,6 +32,7 @@ export interface IUserDocument {
   picture?: string;
   userType: 'regular' | 'retailer';
   retailerProfileId?: string;
+  attachedRetailers?: IAttachedRetailer[];
   createdAt: Date;
   updatedAt: Date;
 }

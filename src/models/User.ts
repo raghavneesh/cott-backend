@@ -6,6 +6,32 @@
 import mongoose, { Schema, Model } from 'mongoose';
 import type { IUserDocument } from '@/types/user.types';
 
+// Define AttachedRetailer sub-schema (embedded within User)
+// Stores retailer reference with metadata like lastUsed for sorting
+const attachedRetailerSchema = new Schema({
+  retailerId: {
+    type: Schema.Types.ObjectId,
+    ref: 'User',
+    required: [true, 'Retailer ID is required'],
+    index: true,
+  },
+  // Timestamp when retailer was first attached to user account
+  attachedAt: {
+    type: Date,
+    default: Date.now,
+    required: true,
+  },
+  // Timestamp when retailer was last used (e.g., when a list was assigned)
+  // Used for sorting retailers by most recently used
+  lastUsed: {
+    type: Date,
+    default: Date.now,
+    required: true,
+  },
+}, {
+  _id: false, // Disable _id for embedded documents
+});
+
 // Define User schema with validation
 const userSchema = new Schema<IUserDocument>(
   {
@@ -45,6 +71,14 @@ const userSchema = new Schema<IUserDocument>(
       type: Schema.Types.ObjectId,
       ref: 'RetailerProfile',
     },
+    // Array of attached retailers with metadata
+    // Only applicable for regular users
+    // Allows users to maintain a list of retailers they work with
+    // Includes metadata like lastUsed for sorting by most recently used
+    attachedRetailers: {
+      type: [attachedRetailerSchema],
+      default: [],
+    },
   },
   {
     // Automatically manage createdAt and updatedAt fields
@@ -56,6 +90,7 @@ const userSchema = new Schema<IUserDocument>(
 userSchema.index({ email: 1 });
 userSchema.index({ userType: 1 });
 userSchema.index({ retailerProfileId: 1 });
+userSchema.index({ 'attachedRetailers.retailerId': 1 });
 
 // Ensure only one model instance is created (important for Next.js hot reload)
 const User: Model<IUserDocument> =
