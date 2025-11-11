@@ -13,6 +13,8 @@ export interface IList {
   icon?: string;
   isArchived: boolean;
   sharedWith?: ISharedUser[];
+  assignedRetailerId?: string;
+  retailerStatus?: 'Received' | 'Picking' | 'Ready' | 'Completed';
   createdAt: Date;
   updatedAt: Date;
 }
@@ -26,6 +28,7 @@ export interface IListItem {
   quantity?: number;
   category?: string;
   priority?: 'low' | 'medium' | 'high';
+  markCompletedByRetailer?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -67,6 +70,22 @@ export interface IUpdateListItemRequest {
   category?: string;
   priority?: 'low' | 'medium' | 'high';
   order?: number;
+  markCompletedByRetailer?: boolean;
+}
+
+// Retailer-specific request types
+export interface IAssignListToRetailerRequest {
+  retailerId: string;
+}
+
+export interface IUpdateRetailerStatusRequest {
+  status: 'Received' | 'Picking' | 'Ready' | 'Completed';
+}
+
+export interface IRetailerUpdateItemRequest {
+  notes?: string;
+  quantity?: number;
+  markCompletedByRetailer?: boolean;
 }
 
 export interface IReorderItemsRequest {
@@ -162,6 +181,8 @@ export interface IListDocument {
   icon?: string;
   isArchived: boolean;
   sharedWith?: ISharedUserDocument[];
+  assignedRetailerId?: string;
+  retailerStatus?: 'Received' | 'Picking' | 'Ready' | 'Completed';
   createdAt: Date;
   updatedAt: Date;
 }
@@ -175,6 +196,7 @@ export interface IListItemDocument {
   quantity?: number;
   category?: string;
   priority?: 'low' | 'medium' | 'high';
+  markCompletedByRetailer?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }

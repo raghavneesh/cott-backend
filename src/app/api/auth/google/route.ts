@@ -1,19 +1,62 @@
 /**
- * Google OAuth API Route
- * Handles Google authorization code exchange and user login/signup
- * 
- * POST /api/auth/google
- * Body: { code: string, redirectUri?: string }
- * Returns: { success: true, token: string, user: IUser } or error
- * 
- * Supports two flows:
- * 1. Mobile Native (React Native Google Sign-In SDK)
- *    - Send only { code: serverAuthCode }
- *    - No redirectUri needed
- * 
- * 2. Web OAuth / Testing
- *    - Send { code, redirectUri } 
- *    - redirectUri must match authorization request
+ * @swagger
+ * /api/auth/google:
+ *   post:
+ *     summary: Authenticate with Google OAuth
+ *     description: Exchange Google authorization code for JWT token and user information. Supports both mobile native and web OAuth flows.
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - code
+ *             properties:
+ *               code:
+ *                 type: string
+ *                 description: Google authorization code or server auth code
+ *                 example: "4/0AeanS..."
+ *               redirectUri:
+ *                 type: string
+ *                 description: Redirect URI used when obtaining the code (optional for mobile)
+ *                 example: "http://localhost:3000/callback"
+ *     responses:
+ *       200:
+ *         description: Authentication successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 token:
+ *                   type: string
+ *                   description: JWT token for authenticated requests
+ *                   example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+ *                 user:
+ *                   $ref: '#/components/schemas/User'
+ *       400:
+ *         description: Invalid request
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Authentication failed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -131,6 +174,8 @@ export async function POST(request: NextRequest) {
       email: user.email,
       name: user.name,
       picture: user.picture,
+      userType: user.userType,
+      retailerProfileId: user.retailerProfileId?.toString(),
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };

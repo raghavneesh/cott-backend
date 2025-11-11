@@ -71,6 +71,21 @@ Mobile App → Google OAuth → Authorization Code → Backend → JWT Token
 | `/api/auth/verify` | GET | Verify JWT token |
 | `/api/auth/me` | GET | Get current user (protected) |
 
+### API Documentation
+
+Interactive API documentation is available via Swagger UI:
+
+- **Swagger UI**: http://localhost:3000/api-docs
+- **OpenAPI JSON**: http://localhost:3000/api/docs
+
+The Swagger documentation includes:
+- All authentication endpoints (Google OAuth, Retailer registration/login)
+- List management endpoints (CRUD operations)
+- Retailer-specific endpoints
+- Request/response schemas
+- Authentication requirements
+- Example requests and responses
+
 ## 🛠️ Development
 
 ```bash

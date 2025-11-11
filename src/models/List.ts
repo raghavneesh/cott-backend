@@ -49,6 +49,11 @@ const listItemSchema = new Schema<IListItemDocument>({
       message: 'Priority must be low, medium, or high',
     },
   },
+  // Flag to track if retailer marked this item as completed
+  markCompletedByRetailer: {
+    type: Boolean,
+    default: false,
+  },
 }, {
   timestamps: true,
   _id: false, // Disable _id for embedded documents
@@ -108,6 +113,20 @@ const listSchema = new Schema({
     index: true,
   },
   sharedWith: [sharedUserSchema],
+  // Reference to retailer user assigned to this list
+  assignedRetailerId: {
+    type: Schema.Types.ObjectId,
+    ref: 'User',
+    index: true,
+  },
+  // Status of the list from retailer's perspective
+  retailerStatus: {
+    type: String,
+    enum: {
+      values: ['Received', 'Picking', 'Ready', 'Completed'],
+      message: 'Retailer status must be Received, Picking, Ready, or Completed',
+    },
+  },
 }, {
   timestamps: true, // Automatically manage createdAt and updatedAt fields
 });
@@ -115,6 +134,7 @@ const listSchema = new Schema({
 // Create compound indexes for performance
 listSchema.index({ userId: 1, isArchived: 1 });
 listSchema.index({ 'sharedWith.userId': 1 });
+listSchema.index({ assignedRetailerId: 1 });
 listSchema.index({ updatedAt: -1 });
 listSchema.index({ createdAt: -1 });
 

@@ -50,6 +50,8 @@ export async function GET(request: NextRequest) {
       email: user.email,
       name: user.name,
       picture: user.picture,
+      userType: user.userType,
+      retailerProfileId: user.retailerProfileId?.toString(),
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };

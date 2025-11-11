@@ -9,6 +9,8 @@ export interface IUser {
   email: string;
   name: string;
   picture?: string;
+  userType: 'regular' | 'retailer';
+  retailerProfileId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -19,6 +21,32 @@ export interface IUserDocument {
   email: string;
   name: string;
   picture?: string;
+  userType: 'regular' | 'retailer';
+  retailerProfileId?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// Retailer profile data - public business information
+export interface IRetailerProfile {
+  _id: string;
+  userId: string;
+  businessName: string;
+  address?: string;
+  phone?: string;
+  uniqueSlug: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// Retailer profile document type (for Mongoose)
+export interface IRetailerProfileDocument {
+  _id: string;
+  userId: string;
+  businessName: string;
+  address?: string;
+  phone?: string;
+  uniqueSlug: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -27,9 +55,10 @@ export interface IUserDocument {
 export interface IUserAuth {
   _id: string;
   userId: string; // Reference to User
-  googleId: string;
+  googleId?: string; // Optional for email/password users
+  passwordHash?: string; // Optional, only for email/password authentication
   refreshToken?: string;
-  provider: 'google';
+  provider: 'google' | 'email';
   createdAt: Date;
   updatedAt: Date;
 }
@@ -38,9 +67,10 @@ export interface IUserAuth {
 export interface IUserAuthDocument {
   _id: string;
   userId: string;
-  googleId: string;
+  googleId?: string; // Optional for email/password users
+  passwordHash?: string; // Optional, only for email/password authentication
   refreshToken?: string;
-  provider: 'google';
+  provider: 'google' | 'email';
   createdAt: Date;
   updatedAt: Date;
 }

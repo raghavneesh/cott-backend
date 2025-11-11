@@ -1,12 +1,14 @@
 /**
  * List Permissions Utilities
- * Check and validate list access permissions for users
+ * Check and validate list access permissions for users and retailers
  */
 
 import List from '@/models/List';
+import { validateRetailerAccess } from '@/lib/retailer-helpers';
 
 /**
  * Check if a user has the required permission for a list
+ * Also checks if user is a retailer assigned to the list
  * @param listId - The ID of the list to check
  * @param userId - The ID of the user requesting access
  * @param requiredPermission - The minimum permission level required
@@ -18,6 +20,13 @@ export async function checkListPermission(
   requiredPermission: 'read' | 'write'
 ): Promise<boolean> {
   try {
+    // Check if user is assigned retailer (retailers have read access)
+    const isAssignedRetailer = await validateRetailerAccess(listId, userId);
+    if (isAssignedRetailer && requiredPermission === 'read') {
+      return true;
+    }
+
+    // Check regular user permissions (owner or shared)
     const list = await List.findOne({
       _id: listId,
       $or: [
@@ -70,15 +79,23 @@ export async function isListOwner(listId: string, userId: string): Promise<boole
 
 /**
  * Get the permission level a user has for a specific list
+ * Also checks if user is a retailer assigned to the list
  * @param listId - The ID of the list to check
  * @param userId - The ID of the user to check
- * @returns Promise<'owner' | 'write' | 'read' | null> - Permission level or null if no access
+ * @returns Promise<'owner' | 'write' | 'read' | 'retailer' | null> - Permission level or null if no access
  */
 export async function getUserListPermission(
   listId: string,
   userId: string
-): Promise<'owner' | 'write' | 'read' | null> {
+): Promise<'owner' | 'write' | 'read' | 'retailer' | null> {
   try {
+    // Check if user is assigned retailer
+    const isAssignedRetailer = await validateRetailerAccess(listId, userId);
+    if (isAssignedRetailer) {
+      return 'retailer';
+    }
+
+    // Check regular user permissions
     const list = await List.findOne({
       _id: listId,
       $or: [
@@ -114,6 +131,7 @@ export async function getUserListPermission(
 
 /**
  * Validate that a user can perform a specific action on a list
+ * Also handles retailer-specific actions
  * @param listId - The ID of the list
  * @param userId - The ID of the user
  * @param action - The action being performed
@@ -122,7 +140,7 @@ export async function getUserListPermission(
 export async function validateListAction(
   listId: string,
   userId: string,
-  action: 'read' | 'write' | 'share' | 'delete'
+  action: 'read' | 'write' | 'share' | 'delete' | 'retailer-update-item' | 'retailer-update-status'
 ): Promise<boolean> {
   const permission = await getUserListPermission(listId, userId);
 
@@ -132,13 +150,30 @@ export async function validateListAction(
 
   switch (action) {
     case 'read':
-      return ['owner', 'write', 'read'].includes(permission);
+      return ['owner', 'write', 'read', 'retailer'].includes(permission);
     case 'write':
       return ['owner', 'write'].includes(permission);
     case 'share':
     case 'delete':
       return permission === 'owner';
+    case 'retailer-update-item':
+    case 'retailer-update-status':
+      // Only retailers assigned to the list can perform these actions
+      return permission === 'retailer';
     default:
       return false;
   }
+}
+
+/**
+ * Check if a retailer has permission to access a list
+ * @param listId - The ID of the list to check
+ * @param retailerId - The ID of the retailer
+ * @returns Promise<boolean> - True if retailer has access, false otherwise
+ */
+export async function checkRetailerListPermission(
+  listId: string,
+  retailerId: string
+): Promise<boolean> {
+  return validateRetailerAccess(listId, retailerId);
 }

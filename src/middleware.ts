@@ -18,6 +18,8 @@
  * Special cases:
  * - /api/auth/verify is NOT protected (it's specifically for verifying tokens)
  * - /api/auth/google is NOT protected (it's for initial authentication)
+ * - /api/auth/retailer/register is NOT protected (it's for retailer registration)
+ * - /api/auth/retailer/login is NOT protected (it's for retailer authentication)
  */
 
 import { NextResponse } from 'next/server';
@@ -30,10 +32,12 @@ const protectedRoutes = ['/dashboard'];
 // Define which API routes require authentication
 // These routes will have x-user-id header set by middleware
 // Note: /api/auth/verify is intentionally NOT included (special case)
+// Note: /api/auth/retailer/register and /api/auth/retailer/login are NOT included (authentication endpoints)
 const protectedApiRoutes = [
   '/api/auth/me',
   '/api/lists',
   '/api/sync',
+  '/api/retailer', // All retailer API routes require authentication
   // Add more protected routes here as you build them
   // Example: '/api/posts', '/api/profile', etc.
 ];
@@ -68,6 +72,11 @@ export async function middleware(request: NextRequest) {
 
   // Handle protected API routes
   if (isProtectedApiRoute) {
+    // Skip authentication for retailer registration and login endpoints
+    if (pathname === '/api/auth/retailer/register' || pathname === '/api/auth/retailer/login') {
+      return NextResponse.next();
+    }
+
     console.log('[Middleware] Protected route accessed:', pathname);
     
     // Extract and verify JWT token

@@ -45,3 +45,28 @@ export interface IGoogleUserInfo {
   locale: string;
 }
 
+// Retailer registration request
+export interface IRetailerRegisterRequest {
+  email: string;
+  password: string;
+  name: string;
+  businessName: string;
+  address?: string;
+  phone?: string;
+  uniqueSlug: string;
+}
+
+// Retailer login request
+export interface IRetailerLoginRequest {
+  email: string;
+  password: string;
+}
+
+// Retailer auth response
+export interface IRetailerAuthResponse {
+  success: boolean;
+  token?: string;
+  user?: IUser;
+  error?: string;
+}
+
