@@ -129,3 +129,35 @@ button {
   color: #666;
 }
 
+/* Orange color palette for CTA buttons */
+.btn-orange {
+  background: #fa7f05;
+  color: white;
+}
+
+.btn-orange:hover {
+  background: #E66F04;
+}
+
+.btn-orange:active {
+  background: #CC5F03;
+}
+
+.btn-orange:disabled {
+  background: #FFC299;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* Orange color variants */
+.orange-50 { background: #FFF4E6; }
+.orange-100 { background: #FFE5CC; }
+.orange-200 { background: #FFD4B3; }
+.orange-300 { background: #FFC299; }
+.orange-400 { background: #FFB080; }
+.orange-500 { background: #fa7f05; }
+.orange-600 { background: #E66F04; }
+.orange-700 { background: #CC5F03; }
+.orange-800 { background: #B34F02; }
+.orange-900 { background: #993F01; }
+
