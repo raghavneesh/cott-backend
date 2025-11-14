@@ -5,7 +5,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import Link from 'next/link';
@@ -21,6 +21,9 @@ export default function RetailerDashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [userNames, setUserNames] = useState<Record<string, string>>({});
 
   // Redirect if not authenticated or not a retailer
   useEffect(() => {
@@ -41,7 +44,12 @@ export default function RetailerDashboardPage() {
         // Get retailer ID (use _id for now, could be retailerProfileId slug later)
         const retailerId = user._id;
 
-        const response = await fetch(`/api/retailer/${retailerId}/lists`, {
+        // Build URL with status filter if not 'all'
+        const url = statusFilter !== 'all' 
+          ? `/api/retailer/${retailerId}/lists?status=${statusFilter}`
+          : `/api/retailer/${retailerId}/lists`;
+
+        const response = await fetch(url, {
           headers: {
             Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
           },
@@ -61,6 +69,28 @@ export default function RetailerDashboardPage() {
         });
 
         setLists(sortedLists);
+
+        // Fetch user names for all lists
+        const userIds = [...new Set(sortedLists.map(list => list.userId))];
+        const names: Record<string, string> = {};
+
+        await Promise.all(
+          userIds.map(async (userId) => {
+            try {
+              const userResponse = await fetch(`/api/users/${userId}`, {
+                headers: {
+                  Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
+                },
+              });
+              const userData = await userResponse.json();
+              names[userId] = userData.user?.name || 'Unknown User';
+            } catch {
+              names[userId] = 'Unknown User';
+            }
+          })
+        );
+
+        setUserNames(names);
       } catch (err) {
         console.error('Error fetching lists:', err);
         setError('An error occurred while loading lists');
@@ -72,7 +102,18 @@ export default function RetailerDashboardPage() {
     if (user && user.userType === 'retailer') {
       fetchLists();
     }
-  }, [user]);
+  }, [user, statusFilter]);
+
+  // Calculate filtered lists based on search query
+  const filteredLists = useMemo(() => {
+    if (!searchQuery.trim()) {
+      return lists;
+    }
+    return lists.filter(list => {
+      const userName = userNames[list.userId] || '';
+      return userName.toLowerCase().includes(searchQuery.toLowerCase());
+    });
+  }, [lists, userNames, searchQuery]);
 
   // Format date for display
   const formatDate = (date: Date | string) => {
@@ -123,28 +164,67 @@ export default function RetailerDashboardPage() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-5">
-        {/* View Mode Toggle */}
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-semibold text-gray-900">
-            Assigned Lists ({lists.length})
-          </h2>
-          <div className="flex gap-2">
-            <Button
-              onClick={() => setViewMode('list')}
-              variant={viewMode === 'list' ? 'default' : 'outline'}
-              size="sm"
-              className={viewMode === 'list' ? 'bg-orange-500 hover:bg-orange-600' : ''}
-            >
-              List View
-            </Button>
-            <Button
-              onClick={() => setViewMode('kanban')}
-              variant={viewMode === 'kanban' ? 'default' : 'outline'}
-              size="sm"
-              className={viewMode === 'kanban' ? 'bg-orange-500 hover:bg-orange-600' : ''}
-            >
-              Kanban View
-            </Button>
+        {/* Filters and View Mode Toggle */}
+        <div className="mb-6 space-y-4">
+          <div className="flex justify-between items-center">
+            <h2 className="text-xl font-semibold text-gray-900">
+              Assigned Lists ({filteredLists.length})
+            </h2>
+            <div className="flex gap-2">
+              <Button
+                onClick={() => setViewMode('list')}
+                variant={viewMode === 'list' ? 'default' : 'outline'}
+                size="sm"
+                className={viewMode === 'list' ? 'bg-orange-500 hover:bg-orange-600' : ''}
+              >
+                List View
+              </Button>
+              <Button
+                onClick={() => setViewMode('kanban')}
+                variant={viewMode === 'kanban' ? 'default' : 'outline'}
+                size="sm"
+                className={viewMode === 'kanban' ? 'bg-orange-500 hover:bg-orange-600' : ''}
+              >
+                Kanban View
+              </Button>
+            </div>
+          </div>
+          
+          {/* Filter and Search Controls */}
+          <div className="flex flex-wrap gap-4 items-center">
+            {/* Status Filter */}
+            <div className="flex items-center gap-2">
+              <label htmlFor="status-filter" className="text-sm font-medium text-gray-700">
+                Filter by Status:
+              </label>
+              <select
+                id="status-filter"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="px-3 py-2 rounded-md border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+              >
+                <option value="all">All Statuses</option>
+                <option value="Received">Received</option>
+                <option value="Picking">Picking</option>
+                <option value="Ready">Ready</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+
+            {/* Search by User Name */}
+            <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+              <label htmlFor="user-search" className="text-sm font-medium text-gray-700">
+                Search by User:
+              </label>
+              <input
+                id="user-search"
+                type="text"
+                placeholder="Enter user name..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="flex-1 px-3 py-2 rounded-md border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+              />
+            </div>
           </div>
         </div>
 
@@ -156,20 +236,31 @@ export default function RetailerDashboardPage() {
         )}
 
         {/* Lists Display */}
-        {lists.length === 0 ? (
+        {filteredLists.length === 0 && lists.length === 0 ? (
           <Card>
             <CardContent className="py-12 text-center text-gray-600">
               <p className="text-lg">No lists assigned yet.</p>
             </CardContent>
           </Card>
+        ) : filteredLists.length === 0 && lists.length > 0 ? (
+          <Card>
+            <CardContent className="py-12 text-center text-gray-600">
+              <p className="text-lg">No lists found matching your search.</p>
+            </CardContent>
+          </Card>
         ) : viewMode === 'list' ? (
           <div className="space-y-4">
-            {lists.map((list) => (
-              <ListCard key={list._id} list={list} formatDate={formatDate} />
+            {filteredLists.map((list) => (
+              <ListCard 
+                key={list._id} 
+                list={list} 
+                formatDate={formatDate}
+                userName={userNames[list.userId] || 'Loading...'}
+              />
             ))}
           </div>
         ) : (
-          <KanbanBoard lists={lists} formatDate={formatDate} />
+          <KanbanBoard lists={filteredLists} formatDate={formatDate} />
         )}
       </div>
     </div>
@@ -177,26 +268,15 @@ export default function RetailerDashboardPage() {
 }
 
 // List Card Component
-function ListCard({ list, formatDate }: { list: IList; formatDate: (date: Date | string) => string }) {
-  const [userName, setUserName] = useState<string>('Loading...');
-
-  useEffect(() => {
-    // Fetch user name
-    const fetchUserName = async () => {
-      try {
-        const response = await fetch(`/api/users/${list.userId}`, {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
-          },
-        });
-        const data = await response.json();
-        setUserName(data.user?.name || 'Unknown User');
-      } catch {
-        setUserName('Unknown User');
-      }
-    };
-    fetchUserName();
-  }, [list.userId]);
+function ListCard({ 
+  list, 
+  formatDate, 
+  userName 
+}: { 
+  list: IList; 
+  formatDate: (date: Date | string) => string;
+  userName: string;
+}) {
 
   const itemCount = list.items?.length || 0;
   const completedCount = list.items?.filter(item => item.markCompletedByRetailer).length || 0;
@@ -242,6 +322,81 @@ function ListCard({ list, formatDate }: { list: IList; formatDate: (date: Date |
 
 // Kanban Board Component
 function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date: Date | string) => string }) {
+  const { user } = useAuth();
+  const [updatingStatuses, setUpdatingStatuses] = useState<Set<string>>(new Set());
+  const [userNames, setUserNames] = useState<Record<string, string>>({});
+
+  // Fetch user names for all lists
+  useEffect(() => {
+    const fetchUserNames = async () => {
+      const userIds = [...new Set(lists.map(list => list.userId))];
+      const names: Record<string, string> = {};
+
+      await Promise.all(
+        userIds.map(async (userId) => {
+          try {
+            const response = await fetch(`/api/users/${userId}`, {
+              headers: {
+                Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
+              },
+            });
+            const data = await response.json();
+            names[userId] = data.user?.name || 'Unknown User';
+          } catch {
+            names[userId] = 'Unknown User';
+          }
+        })
+      );
+
+      setUserNames(names);
+    };
+
+    if (lists.length > 0) {
+      fetchUserNames();
+    }
+  }, [lists]);
+
+  // Handle status change from kanban card
+  const handleStatusChange = async (listId: string, newStatus: 'Received' | 'Picking' | 'Ready' | 'Completed') => {
+    if (!user) return;
+
+    setUpdatingStatuses(prev => new Set(prev).add(listId));
+
+    try {
+      const retailerId = user._id;
+
+      const response = await fetch(
+        `/api/retailer/${retailerId}/lists/${listId}/status`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
+          },
+          body: JSON.stringify({ status: newStatus }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || 'Failed to update status');
+      }
+
+      // Reload the page to refresh the lists
+      window.location.reload();
+    } catch (err) {
+      console.error('Error updating status:', err);
+      alert('Failed to update status. Please try again.');
+    } finally {
+      setUpdatingStatuses(prev => {
+        const next = new Set(prev);
+        next.delete(listId);
+        return next;
+      });
+    }
+  };
+
   const statuses: Array<'Received' | 'Picking' | 'Ready' | 'Completed'> = ['Received', 'Picking', 'Ready', 'Completed'];
   
   const listsByStatus = statuses.map(status => ({
@@ -260,26 +415,91 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
           </CardHeader>
           <CardContent className="p-4 space-y-3">
             {statusLists.map((list) => (
-              <Link key={list._id} href={`/retailers/lists/${list._id}`} className="block">
-                <Card className="bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer border border-gray-200">
-                  <CardContent className="p-3">
-                    <div className="text-sm font-semibold mb-1 text-gray-900">
-                      {list.name}
-                    </div>
-                    <div className="text-xs text-gray-600">
-                      {list.items?.length || 0} items
-                    </div>
-                    <div className="text-xs text-gray-500 mt-1">
-                      {formatDate(list.updatedAt)}
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
+              <KanbanCard
+                key={list._id}
+                list={list}
+                formatDate={formatDate}
+                userName={userNames[list.userId] || 'Loading...'}
+                onStatusChange={handleStatusChange}
+                isUpdating={updatingStatuses.has(list._id)}
+              />
             ))}
           </CardContent>
         </Card>
       ))}
     </div>
+  );
+}
+
+// Kanban Card Component with status dropdown
+function KanbanCard({
+  list,
+  formatDate,
+  userName,
+  onStatusChange,
+  isUpdating,
+}: {
+  list: IList;
+  formatDate: (date: Date | string) => string;
+  userName: string;
+  onStatusChange: (listId: string, status: 'Received' | 'Picking' | 'Ready' | 'Completed') => void;
+  isUpdating: boolean;
+}) {
+  const handleStatusSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    e.stopPropagation(); // Prevent navigation when clicking dropdown
+    onStatusChange(list._id, e.target.value as 'Received' | 'Picking' | 'Ready' | 'Completed');
+  };
+
+  return (
+    <Card className="bg-gray-50 hover:bg-gray-100 transition-colors border border-gray-200">
+      <CardContent className="p-3">
+        <Link href={`/retailers/lists/${list._id}`} className="block mb-2">
+          <div className="text-sm font-semibold mb-1 text-gray-900">
+            {list.name}
+          </div>
+          <div className="text-xs text-gray-600 mb-1">
+            👤 {userName}
+          </div>
+          <div className="text-xs text-gray-600">
+            {list.items?.length || 0} items
+          </div>
+          <div className="text-xs text-gray-500 mt-1">
+            {formatDate(list.updatedAt)}
+          </div>
+        </Link>
+        <div className="mt-2 pt-2 border-t border-gray-200">
+          <label htmlFor={`status-${list._id}`} className="text-xs text-gray-600 block mb-1">
+            Change Status:
+          </label>
+          <select
+            id={`status-${list._id}`}
+            value={list.retailerStatus || 'Received'}
+            onChange={handleStatusSelectChange}
+            disabled={isUpdating}
+            onClick={(e) => e.stopPropagation()} // Prevent navigation
+            className={`
+              w-full px-2 py-1 rounded text-xs font-medium
+              focus:outline-none focus:ring-2 focus:ring-orange-500
+              disabled:opacity-50 disabled:cursor-not-allowed
+              cursor-pointer
+            `}
+            style={{
+              backgroundColor: getStatusColor(list.retailerStatus || 'Received'),
+              color: 'white',
+              border: 'none',
+            }}
+          >
+            <option value="Received">Received</option>
+            <option value="Picking">Picking</option>
+            <option value="Ready">Ready</option>
+            <option value="Completed">Completed</option>
+          </select>
+          {isUpdating && (
+            <div className="text-xs text-gray-500 mt-1">Updating...</div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 

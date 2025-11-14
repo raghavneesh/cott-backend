@@ -26,6 +26,7 @@ export default function RetailerListDetailPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [updatingItems, setUpdatingItems] = useState<Set<string>>(new Set());
+  const [updatingStatus, setUpdatingStatus] = useState(false);
 
   // Redirect if not authenticated or not a retailer
   useEffect(() => {
@@ -87,6 +88,45 @@ export default function RetailerListDetailPage() {
     }
   }, [user, listId, router]);
 
+  // Handle status change
+  const handleStatusChange = async (newStatus: 'Received' | 'Picking' | 'Ready' | 'Completed') => {
+    if (!user || !list) return;
+
+    setUpdatingStatus(true);
+
+    try {
+      const retailerId = user._id;
+
+      const response = await fetch(
+        `/api/retailer/${retailerId}/lists/${listId}/status`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
+          },
+          body: JSON.stringify({ status: newStatus }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || 'Failed to update status');
+      }
+
+      // Update local state
+      if (list) {
+        setList({ ...list, retailerStatus: newStatus });
+      }
+    } catch (err) {
+      console.error('Error updating status:', err);
+      alert('Failed to update status. Please try again.');
+    } finally {
+      setUpdatingStatus(false);
+    }
+  };
+
   // Handle checkbox change for markCompletedByRetailer
   const handleItemToggle = async (itemId: string, currentValue: boolean) => {
     if (!user || !list) return;
@@ -117,14 +157,30 @@ export default function RetailerListDetailPage() {
         throw new Error(data.error || 'Failed to update item');
       }
 
-      // Update local state
-      if (list) {
+      // Update local state with the full updated list from server
+      // This ensures we get the updated status if it was auto-updated
+      if (data.data) {
+        setList(data.data);
+      } else if (list) {
+        // Fallback: update local state manually
         const updatedItems = list.items.map(item =>
           item.id === itemId
             ? { ...item, markCompletedByRetailer: newValue, completed: newValue }
             : item
         );
-        setList({ ...list, items: updatedItems });
+        
+        // Check if all items are now checked and update status accordingly
+        const allItemsChecked = updatedItems.length > 0 && 
+          updatedItems.every(item => item.markCompletedByRetailer === true);
+        
+        const updatedStatus = allItemsChecked && 
+          list.retailerStatus !== 'Picking' && 
+          list.retailerStatus !== 'Ready' && 
+          list.retailerStatus !== 'Completed'
+          ? 'Picking'
+          : list.retailerStatus;
+        
+        setList({ ...list, items: updatedItems, retailerStatus: updatedStatus });
       }
     } catch (err) {
       console.error('Error updating item:', err);
@@ -194,14 +250,35 @@ export default function RetailerListDetailPage() {
               {list.name}
             </h1>
           </div>
-          {list.retailerStatus && (
-            <Badge
-              style={{ backgroundColor: getStatusColor(list.retailerStatus) }}
-              className="text-white"
+          <div className="flex items-center gap-3">
+            <label htmlFor="status-select" className="text-sm font-medium text-gray-700">
+              Status:
+            </label>
+            <select
+              id="status-select"
+              value={list.retailerStatus || 'Received'}
+              onChange={(e) => handleStatusChange(e.target.value as 'Received' | 'Picking' | 'Ready' | 'Completed')}
+              disabled={updatingStatus}
+              className={`
+                px-3 py-2 rounded-md border border-gray-300 bg-white text-sm font-medium
+                focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500
+                disabled:opacity-50 disabled:cursor-not-allowed
+                cursor-pointer
+              `}
+              style={{
+                backgroundColor: getStatusColor(list.retailerStatus || 'Received'),
+                color: 'white',
+              }}
             >
-              {list.retailerStatus}
-            </Badge>
-          )}
+              <option value="Received">Received</option>
+              <option value="Picking">Picking</option>
+              <option value="Ready">Ready</option>
+              <option value="Completed">Completed</option>
+            </select>
+            {updatingStatus && (
+              <span className="text-xs text-gray-500">Updating...</span>
+            )}
+          </div>
         </div>
       </header>
 
