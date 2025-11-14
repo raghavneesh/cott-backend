@@ -280,9 +280,12 @@ function ListItem({
         checked={isCompleted}
         onCheckedChange={onToggle}
         disabled={isUpdating}
-        className="mt-0.5"
+        className="mt-0.5 flex-shrink-0"
       />
-      <div className="flex-1">
+      <div 
+        className={`flex-1 ${isUpdating ? 'cursor-not-allowed' : 'cursor-pointer'}`} 
+        onClick={isUpdating ? undefined : onToggle}
+      >
         <div className={`
           text-base mb-1
           ${isCompleted 
