@@ -8,7 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { getAuthenticatedUserId } from '@/lib/auth-helpers';
-import { generateSyncToken } from '@/lib/id-generator';
+import { generateSyncToken, generateId } from '@/lib/id-generator';
 import { detectConflict } from '@/lib/conflict-detector';
 import List from '@/models/List';
 import type { IBulkSyncRequest, IBulkSyncResponse, IConflictResolution } from '@/types/list.types';
@@ -91,6 +91,35 @@ export async function POST(request: NextRequest) {
           delete (listToCreate as any)._id;
         }
         
+        // Validate items before creating - ensure all items have valid IDs
+        // This prevents database errors and provides better error messages
+        if (listToCreate.items && Array.isArray(listToCreate.items)) {
+          const itemsWithoutIds: number[] = [];
+          const itemIds: string[] = [];
+          
+          for (let i = 0; i < listToCreate.items.length; i++) {
+            const item = listToCreate.items[i];
+            if (!item.id || item.id === null || item.id === undefined || item.id.trim() === '') {
+              itemsWithoutIds.push(i);
+            } else {
+              itemIds.push(item.id);
+            }
+          }
+          
+          // Check for duplicate IDs
+          const uniqueIds = new Set(itemIds);
+          if (itemIds.length !== uniqueIds.size) {
+            console.error('Error creating list: Duplicate item IDs found');
+            continue; // Skip this list and continue with others
+          }
+          
+          // If items are missing IDs, the pre-save middleware will generate them
+          // But we log a warning for debugging
+          if (itemsWithoutIds.length > 0) {
+            console.warn(`List has ${itemsWithoutIds.length} items without IDs - will be auto-generated`);
+          }
+        }
+        
         const createdList = await List.create(listToCreate);
         response.lists.created.push(createdList);
       } catch (error) {
@@ -165,12 +194,24 @@ export async function POST(request: NextRequest) {
           continue; // Skip if no permission
         }
 
-        // Add item to list
-        list.items.push({
+        // Validate item has an ID before adding
+        // If missing, generate one (though this shouldn't happen in normal flow)
+        const itemToAdd = {
           ...item,
+          id: item.id || generateId(), // Generate ID if missing
           createdAt: new Date(),
           updatedAt: new Date()
-        });
+        };
+        
+        // Check for duplicate ID within the list before adding
+        const existingItem = list.items.find(listItem => listItem.id === itemToAdd.id);
+        if (existingItem) {
+          console.error(`Item with ID ${itemToAdd.id} already exists in list ${listId}`);
+          continue; // Skip this item and continue with others
+        }
+
+        // Add item to list
+        list.items.push(itemToAdd);
 
         await list.save();
         response.items.created.push(itemData);

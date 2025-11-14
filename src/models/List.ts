@@ -5,13 +5,17 @@
 
 import mongoose, { Schema, Model } from 'mongoose';
 import type { IListDocument, IListItemDocument } from '@/types/list.types';
+import { generateId } from '@/lib/id-generator';
 
 // Define ListItem sub-schema (embedded within List)
+// Note: We don't use unique: true here because it creates a collection-wide unique index,
+// not a per-document unique constraint. We handle uniqueness within a list via pre-save middleware.
 const listItemSchema = new Schema<IListItemDocument>({
   id: {
     type: String,
     required: [true, 'Item ID is required'],
-    unique: true,
+    // Removed unique: true - it doesn't work correctly for embedded documents
+    // and creates a collection-wide index that causes duplicate key errors
   },
   text: {
     type: String,
@@ -94,7 +98,7 @@ const listSchema = new Schema({
     type: Schema.Types.ObjectId,
     ref: 'User',
     required: [true, 'User ID is required'],
-    index: true,
+    // Removed index: true - index is defined at schema level (including compound index)
   },
   items: [listItemSchema],
   color: {
@@ -110,14 +114,14 @@ const listSchema = new Schema({
   isArchived: {
     type: Boolean,
     default: false,
-    index: true,
+    // Removed index: true - index is defined at schema level (including compound index)
   },
   sharedWith: [sharedUserSchema],
   // Reference to retailer user assigned to this list
   assignedRetailerId: {
     type: Schema.Types.ObjectId,
     ref: 'User',
-    index: true,
+    // Removed index: true - index is defined at schema level to avoid duplicates
   },
   // Status of the list from retailer's perspective
   retailerStatus: {
@@ -141,12 +145,33 @@ listSchema.index({ createdAt: -1 });
 // Create text index for search functionality
 listSchema.index({ name: 'text', 'items.text': 'text' });
 
-// Pre-save middleware to ensure item IDs are unique within the list
+// Pre-save middleware to validate and ensure item IDs are unique within the list
+// This runs before saving to catch issues early and avoid database errors
 listSchema.pre('save', function(next) {
+  // Validate that all items have valid IDs
+  // If any item is missing an ID, generate one automatically
+  for (let i = 0; i < this.items.length; i++) {
+    const item = this.items[i];
+    
+    // Check if item ID is missing or null or empty
+    // Use type-safe check to avoid errors with null/undefined
+    if (!item.id || item.id === null || item.id === undefined || 
+        (typeof item.id === 'string' && item.id.trim() === '')) {
+      // Generate a new ID for items missing one
+      item.id = generateId();
+    }
+  }
+  
+  // Check for duplicate IDs within this list
   const seenIds = new Set<string>();
   const duplicateIds: string[] = [];
   
   for (const item of this.items) {
+    // Skip validation if item still doesn't have an ID (shouldn't happen after above)
+    if (!item.id) {
+      continue;
+    }
+    
     if (seenIds.has(item.id)) {
       duplicateIds.push(item.id);
     } else {
@@ -154,8 +179,9 @@ listSchema.pre('save', function(next) {
     }
   }
   
+  // If duplicates found after ID generation, this is a real error
   if (duplicateIds.length > 0) {
-    return next(new Error(`Duplicate item IDs found: ${duplicateIds.join(', ')}`));
+    return next(new Error(`Duplicate item IDs found within list: ${duplicateIds.join(', ')}`));
   }
   
   next();

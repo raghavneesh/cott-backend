@@ -8,12 +8,13 @@ import type { IUserDocument } from '@/types/user.types';
 
 // Define AttachedRetailer sub-schema (embedded within User)
 // Stores retailer reference with metadata like lastUsed for sorting
+// Note: Index is defined at the schema level, not here to avoid duplicates
 const attachedRetailerSchema = new Schema({
   retailerId: {
     type: Schema.Types.ObjectId,
     ref: 'User',
     required: [true, 'Retailer ID is required'],
-    index: true,
+    // Removed index: true - index is defined at schema level to avoid duplicates
   },
   // Timestamp when retailer was first attached to user account
   attachedAt: {
@@ -62,7 +63,7 @@ const userSchema = new Schema<IUserDocument>(
         message: 'User type must be regular or retailer',
       },
       default: 'regular',
-      index: true,
+      // Removed index: true - index is defined at schema level to avoid duplicates
     },
     // Reference to RetailerProfile (only for retailer users)
     // Note: Made optional in schema but should be set for all retailer users
@@ -87,7 +88,8 @@ const userSchema = new Schema<IUserDocument>(
 );
 
 // Create indexes for faster queries
-userSchema.index({ email: 1 });
+// Note: email already has unique: true which automatically creates an index,
+// so we don't need to define it explicitly here
 userSchema.index({ userType: 1 });
 userSchema.index({ retailerProfileId: 1 });
 userSchema.index({ 'attachedRetailers.retailerId': 1 });

@@ -168,6 +168,8 @@ export async function POST(request: NextRequest) {
     // Generate JWT token
     const token = generateToken(user._id.toString());
 
+    console.log('JWT token:', token);
+
     // Prepare safe user object to return (no sensitive data)
     const safeUser: IUser = {
       _id: user._id.toString(),

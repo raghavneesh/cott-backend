@@ -4,7 +4,7 @@
  *   delete:
  *     summary: Detach a retailer from the authenticated user's account
  *     description: Allows regular users to remove a retailer from their attached retailers list. Only regular users can detach retailers.
- *     tags: [Users, Retailers]
+ *     tags: [Users]
  *     security:
  *       - bearerAuth: []
  *     parameters:

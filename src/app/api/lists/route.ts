@@ -292,11 +292,36 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Validate items if provided (should be empty array for new lists, but check anyway)
+    // Ensure all items have valid IDs before creating the list
+    if (body.items && Array.isArray(body.items)) {
+      for (let i = 0; i < body.items.length; i++) {
+        const item = body.items[i];
+        if (!item.id || item.id === null || item.id === undefined || item.id.trim() === '') {
+          return NextResponse.json(
+            { success: false, error: `Item at index ${i} is missing a valid ID` },
+            { status: 400 }
+          );
+        }
+      }
+      
+      // Check for duplicate IDs within the provided items
+      const itemIds = body.items.map(item => item.id).filter(Boolean);
+      const uniqueIds = new Set(itemIds);
+      if (itemIds.length !== uniqueIds.size) {
+        return NextResponse.json(
+          { success: false, error: 'Duplicate item IDs found in the request' },
+          { status: 400 }
+        );
+      }
+    }
+
     // Create new list
+    // Note: Pre-save middleware will ensure all items have IDs if any are missing
     const list = await List.create({
       name: body.name.trim(),
       userId,
-      items: [],
+      items: body.items || [],
       color: body.color,
       icon: body.icon,
       isArchived: false,

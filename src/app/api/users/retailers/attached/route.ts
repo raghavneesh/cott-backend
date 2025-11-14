@@ -4,7 +4,7 @@
  *   get:
  *     summary: Get all retailers attached to the authenticated user's account
  *     description: Returns a list of all retailers that the authenticated user has attached, including their profile information. Only accessible to regular users.
- *     tags: [Users, Retailers]
+ *     tags: [Users]
  *     security:
  *       - bearerAuth: []
  *     responses:

@@ -38,6 +38,7 @@ const protectedApiRoutes = [
   '/api/lists',
   '/api/sync',
   '/api/retailer', // All retailer API routes require authentication
+  '/api/users/retailers',
   // Add more protected routes here as you build them
   // Example: '/api/posts', '/api/profile', etc.
 ];

@@ -4,7 +4,7 @@
  *   post:
  *     summary: Attach a retailer to the authenticated user's account
  *     description: Allows regular users to attach a retailer to their account. Only regular users can attach retailers. Lists can only be assigned to attached retailers.
- *     tags: [Users, Retailers]
+ *     tags: [Users]
  *     security:
  *       - bearerAuth: []
  *     requestBody:

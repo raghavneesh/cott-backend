@@ -16,7 +16,7 @@ const retailerProfileSchema = new Schema(
       ref: 'User',
       required: [true, 'User ID is required'],
       unique: true,
-      index: true,
+      // Removed index: true - index is defined at schema level to avoid duplicates
     },
     // Business name of the retailer
     businessName: {
@@ -43,12 +43,13 @@ const retailerProfileSchema = new Schema(
     uniqueSlug: {
       type: String,
       required: [true, 'Unique slug is required'],
-      unique: true,
+      unique: true, // unique: true creates an index automatically
       lowercase: true,
       trim: true,
       match: [/^[a-z0-9-]+$/, 'Slug can only contain lowercase letters, numbers, and hyphens'],
       minlength: [3, 'Slug must be at least 3 characters'],
       maxlength: [100, 'Slug cannot exceed 100 characters'],
+      // Removed index: true - unique: true already creates an index, and we define it explicitly below
     },
   },
   {
@@ -58,8 +59,8 @@ const retailerProfileSchema = new Schema(
 );
 
 // Create indexes for faster queries
-retailerProfileSchema.index({ uniqueSlug: 1 });
-retailerProfileSchema.index({ userId: 1 });
+// Note: uniqueSlug and userId already have unique: true which automatically creates indexes,
+// so we don't need to define them explicitly here
 
 // Ensure only one model instance is created (important for Next.js hot reload)
 const RetailerProfile: Model<IRetailerProfileDocument> =
