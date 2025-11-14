@@ -178,6 +178,7 @@ export async function POST(
     // Assign list to retailer and set initial status
     list.assignedRetailerId = body.retailerId;
     list.retailerStatus = 'Received'; // Set initial status when assigned
+    list.assignedAt = new Date(); // Set timestamp when list is assigned to retailer
 
     // Save the list
     await list.save();

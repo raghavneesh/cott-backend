@@ -15,6 +15,7 @@ export interface IList {
   sharedWith?: ISharedUser[];
   assignedRetailerId?: string;
   retailerStatus?: 'Received' | 'Picking' | 'Ready' | 'Completed';
+  assignedAt?: Date; // Timestamp when list was assigned to retailer (set only once)
   createdAt: Date;
   updatedAt: Date;
 }
@@ -183,6 +184,7 @@ export interface IListDocument {
   sharedWith?: ISharedUserDocument[];
   assignedRetailerId?: string;
   retailerStatus?: 'Received' | 'Picking' | 'Ready' | 'Completed';
+  assignedAt?: Date; // Timestamp when list was assigned to retailer (set only once)
   createdAt: Date;
   updatedAt: Date;
 }

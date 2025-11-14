@@ -131,6 +131,11 @@ const listSchema = new Schema({
       message: 'Retailer status must be Received, Picking, Ready, or Completed',
     },
   },
+  // Timestamp when the list was assigned to the retailer
+  // This is set only once when the list is first assigned and does not change on updates
+  assignedAt: {
+    type: Date,
+  },
 }, {
   timestamps: true, // Automatically manage createdAt and updatedAt fields
 });

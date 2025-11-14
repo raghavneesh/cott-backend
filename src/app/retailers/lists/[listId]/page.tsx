@@ -297,7 +297,7 @@ export default function RetailerListDetailPage() {
                 <strong className="text-gray-900">Completed:</strong> {completedCount} / {itemCount}
               </div>
               <div>
-                <strong className="text-gray-900">Assigned:</strong> {formatDate(list.updatedAt)}
+                <strong className="text-gray-900">Assigned:</strong> {formatDate(list.assignedAt || list.updatedAt)}
               </div>
             </div>
           </CardContent>

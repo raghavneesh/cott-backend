@@ -310,7 +310,7 @@ function ListCard({
                 </Badge>
               )}
               <div className="text-xs text-gray-500 mt-2">
-                Assigned {formatDate(list.updatedAt)}
+                Assigned {formatDate(list.assignedAt || list.updatedAt)}
               </div>
             </div>
           </div>
@@ -565,7 +565,7 @@ function KanbanCard({
             {list.items?.length || 0} items
           </div>
           <div className="text-xs text-gray-500 mt-1">
-            {formatDate(list.updatedAt)}
+            Assigned {formatDate(list.assignedAt || list.updatedAt)}
           </div>
         </Link>
         <div className="mt-2 pt-2 border-t border-gray-200">
