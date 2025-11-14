@@ -95,11 +95,12 @@ export default function RetailerListDetailPage() {
   // Handle status change
   const handleStatusChange = async (
     newStatus: 'Received' | 'Picking' | 'Ready' | 'Completed',
-    billAmount?: number
+    billAmount?: number | null // null means skip, undefined means show prompt
   ) => {
     if (!user || !list) return;
 
-    // If status is Completed, show prompt for bill amount
+    // If status is Completed and billAmount is undefined (not null), show prompt for bill amount
+    // null means user explicitly skipped, undefined means we should prompt
     if (newStatus === 'Completed' && billAmount === undefined) {
       setBillAmountPrompt(true);
       setBillAmountInput(list.billAmount?.toString() || '');
@@ -121,7 +122,7 @@ export default function RetailerListDetailPage() {
           },
           body: JSON.stringify({ 
             status: newStatus,
-            billAmount: billAmount !== undefined ? billAmount : undefined,
+            billAmount: billAmount !== undefined && billAmount !== null ? billAmount : undefined,
           }),
         }
       );
@@ -170,11 +171,13 @@ export default function RetailerListDetailPage() {
 
   // Handle bill amount prompt cancellation
   const handleBillAmountCancel = async () => {
+    // Close prompt first
     setBillAmountPrompt(false);
     setBillAmountInput('');
 
     // Still update status to Completed even without bill amount
-    await handleStatusChange('Completed', undefined);
+    // Pass null to indicate user explicitly skipped (don't show prompt again)
+    await handleStatusChange('Completed', null);
   };
 
   // Handle checkbox change for markCompletedByRetailer
@@ -352,7 +355,7 @@ export default function RetailerListDetailPage() {
               {list.billAmount !== undefined && list.billAmount !== null && (
                 <div>
                   <strong className="text-gray-900">Bill Amount:</strong>{' '}
-                  <span className="text-green-600 font-semibold">${list.billAmount.toFixed(2)}</span>
+                  <span className="text-green-600 font-semibold">₹{list.billAmount.toFixed(2)}</span>
                 </div>
               )}
             </div>
@@ -361,8 +364,14 @@ export default function RetailerListDetailPage() {
 
         {/* Bill Amount Prompt Modal */}
         {billAmountPrompt && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <Card className="w-full max-w-md mx-4">
+          <div 
+            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+            onClick={handleBillAmountCancel}
+          >
+            <Card 
+              className="w-full max-w-md mx-4"
+              onClick={(e) => e.stopPropagation()}
+            >
               <CardHeader>
                 <CardTitle>Enter Bill Amount</CardTitle>
                 <CardDescription>

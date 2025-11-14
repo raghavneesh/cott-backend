@@ -316,7 +316,7 @@ function ListCard({
               </div>
               {list.billAmount !== undefined && list.billAmount !== null && (
                 <div className="text-xs font-semibold text-green-600 mt-1">
-                  💰 ${list.billAmount.toFixed(2)}
+                  💰 ₹{list.billAmount.toFixed(2)}
                 </div>
               )}
             </div>
@@ -381,11 +381,12 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
   const handleStatusChange = async (
     listId: string, 
     newStatus: 'Received' | 'Picking' | 'Ready' | 'Completed',
-    billAmount?: number
+    billAmount?: number | null // null means skip, undefined means show prompt
   ) => {
     if (!user) return;
 
-    // If status is Completed, show prompt for bill amount
+    // If status is Completed and billAmount is undefined (not null), show prompt for bill amount
+    // null means user explicitly skipped, undefined means we should prompt
     if (newStatus === 'Completed' && billAmount === undefined) {
       const list = localLists.find(l => l._id === listId);
       setBillAmountPrompt({
@@ -421,7 +422,7 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
           },
           body: JSON.stringify({ 
             status: newStatus,
-            billAmount: billAmount !== undefined ? billAmount : undefined,
+            billAmount: billAmount !== undefined && billAmount !== null ? billAmount : undefined,
           }),
         }
       );
@@ -482,12 +483,16 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
   const handleBillAmountCancel = async () => {
     if (!billAmountPrompt) return;
 
+    // Save listId before closing prompt
     const listId = billAmountPrompt.listId;
+    
+    // Close prompt first
     setBillAmountPrompt(null);
     setBillAmountInput('');
 
     // Still update status to Completed even without bill amount
-    await handleStatusChange(listId, 'Completed', undefined);
+    // Pass null to indicate user explicitly skipped (don't show prompt again)
+    await handleStatusChange(listId, 'Completed', null);
   };
 
   // Handle drag start
@@ -539,8 +544,14 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
     <>
       {/* Bill Amount Prompt Modal */}
       {billAmountPrompt?.show && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <Card className="w-full max-w-md mx-4">
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+          onClick={handleBillAmountCancel}
+        >
+          <Card 
+            className="w-full max-w-md mx-4"
+            onClick={(e) => e.stopPropagation()}
+          >
             <CardHeader>
               <CardTitle>Enter Bill Amount</CardTitle>
               <CardDescription>
@@ -687,7 +698,7 @@ function KanbanCard({
           </div>
           {list.billAmount !== undefined && list.billAmount !== null && (
             <div className="text-xs font-semibold text-green-600 mt-1">
-              💰 ${list.billAmount.toFixed(2)}
+              💰 ₹{list.billAmount.toFixed(2)}
             </div>
           )}
         </Link>
