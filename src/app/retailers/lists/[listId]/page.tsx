@@ -9,6 +9,10 @@ import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import type { IList, IListItem } from '@/types/list.types';
 
 export default function RetailerListDetailPage() {
@@ -60,7 +64,11 @@ export default function RetailerListDetailPage() {
 
         // Fetch user name (list owner)
         try {
-          const userResponse = await fetch(`/api/users/${listData.data.userId}`);
+          const userResponse = await fetch(`/api/users/${listData.data.userId}`, {
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
+            },
+          });
           const userData = await userResponse.json();
           setUserName(userData.user?.name || 'Unknown User');
         } catch {
@@ -138,8 +146,8 @@ export default function RetailerListDetailPage() {
 
   if (authLoading || isLoading) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ fontSize: '18px', color: '#666' }}>Loading...</div>
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-lg text-gray-600">Loading...</div>
       </div>
     );
   }
@@ -150,29 +158,17 @@ export default function RetailerListDetailPage() {
 
   if (error) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{
-          background: 'white',
-          borderRadius: '8px',
-          padding: '40px',
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-          textAlign: 'center'
-        }}>
-          <p style={{ color: '#c33', marginBottom: '20px' }}>{error}</p>
-          <Link href="/retailers/dashboard">
-            <button style={{
-              padding: '12px 24px',
-              background: '#fa7f05',
-              color: 'white',
-              border: 'none',
-              borderRadius: '6px',
-              fontSize: '16px',
-              cursor: 'pointer'
-            }}>
-              Back to Dashboard
-            </button>
-          </Link>
-        </div>
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <Card className="w-full max-w-md">
+          <CardContent className="pt-6 text-center">
+            <p className="text-red-600 mb-6">{error}</p>
+            <Link href="/retailers/dashboard">
+              <Button className="bg-orange-500 hover:bg-orange-600">
+                Back to Dashboard
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -186,99 +182,75 @@ export default function RetailerListDetailPage() {
   const sortedItems = [...(list.items || [])].sort((a, b) => a.order - b.order);
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f5f5f5' }}>
+    <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header style={{
-        background: 'white',
-        borderBottom: '1px solid #e0e0e0',
-        padding: '16px 0',
-        marginBottom: '32px'
-      }}>
-        <div style={{
-          maxWidth: '1200px',
-          margin: '0 auto',
-          padding: '0 20px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center'
-        }}>
+      <header className="bg-white border-b border-gray-200 py-4 mb-8">
+        <div className="max-w-7xl mx-auto px-5 flex justify-between items-center">
           <div>
-            <Link href="/retailers/dashboard" style={{ textDecoration: 'none', color: '#666', fontSize: '14px', marginBottom: '8px', display: 'block' }}>
+            <Link href="/retailers/dashboard" className="text-sm text-gray-600 hover:text-gray-900 mb-2 block">
               ← Back to Dashboard
             </Link>
-            <h1 style={{ fontSize: '24px', fontWeight: '600', color: '#333' }}>
+            <h1 className="text-2xl font-semibold text-gray-900">
               {list.name}
             </h1>
           </div>
           {list.retailerStatus && (
-            <span style={{
-              padding: '6px 16px',
-              background: getStatusColor(list.retailerStatus),
-              color: 'white',
-              borderRadius: '16px',
-              fontSize: '14px',
-              fontWeight: '500'
-            }}>
+            <Badge
+              style={{ backgroundColor: getStatusColor(list.retailerStatus) }}
+              className="text-white"
+            >
               {list.retailerStatus}
-            </span>
+            </Badge>
           )}
         </div>
       </header>
 
       {/* Main Content */}
-      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 20px' }}>
+      <div className="max-w-7xl mx-auto px-5">
         {/* List Info Card */}
-        <div style={{
-          background: 'white',
-          borderRadius: '8px',
-          padding: '20px',
-          marginBottom: '24px',
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)'
-        }}>
-          <div style={{ display: 'flex', gap: '24px', fontSize: '14px', color: '#666' }}>
-            <div>
-              <strong style={{ color: '#333' }}>Customer:</strong> {userName}
+        <Card className="mb-6">
+          <CardContent className="p-6">
+            <div className="flex flex-wrap gap-6 text-sm text-gray-600">
+              <div>
+                <strong className="text-gray-900">Customer:</strong> {userName}
+              </div>
+              <div>
+                <strong className="text-gray-900">Total Items:</strong> {itemCount}
+              </div>
+              <div>
+                <strong className="text-gray-900">Completed:</strong> {completedCount} / {itemCount}
+              </div>
+              <div>
+                <strong className="text-gray-900">Assigned:</strong> {formatDate(list.updatedAt)}
+              </div>
             </div>
-            <div>
-              <strong style={{ color: '#333' }}>Total Items:</strong> {itemCount}
-            </div>
-            <div>
-              <strong style={{ color: '#333' }}>Completed:</strong> {completedCount} / {itemCount}
-            </div>
-            <div>
-              <strong style={{ color: '#333' }}>Assigned:</strong> {formatDate(list.updatedAt)}
-            </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
 
         {/* Items List */}
-        <div style={{
-          background: 'white',
-          borderRadius: '8px',
-          padding: '24px',
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)'
-        }}>
-          <h2 style={{ fontSize: '20px', fontWeight: '600', marginBottom: '20px', color: '#333' }}>
-            Items ({itemCount})
-          </h2>
-
-          {sortedItems.length === 0 ? (
-            <p style={{ color: '#666', textAlign: 'center', padding: '40px' }}>
-              No items in this list.
-            </p>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {sortedItems.map((item) => (
-                <ListItem
-                  key={item.id}
-                  item={item}
-                  isUpdating={updatingItems.has(item.id)}
-                  onToggle={() => handleItemToggle(item.id, item.markCompletedByRetailer || false)}
-                />
-              ))}
-            </div>
-          )}
-        </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Items ({itemCount})</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {sortedItems.length === 0 ? (
+              <p className="text-gray-600 text-center py-12">
+                No items in this list.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {sortedItems.map((item) => (
+                  <ListItem
+                    key={item.id}
+                    item={item}
+                    isUpdating={updatingItems.has(item.id)}
+                    onToggle={() => handleItemToggle(item.id, item.markCompletedByRetailer || false)}
+                  />
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
@@ -297,50 +269,39 @@ function ListItem({
   const isCompleted = item.markCompletedByRetailer || false;
 
   return (
-    <div style={{
-      display: 'flex',
-      alignItems: 'flex-start',
-      gap: '12px',
-      padding: '16px',
-      background: isCompleted ? '#FFF4E6' : '#f9f9f9',
-      borderRadius: '6px',
-      border: `1px solid ${isCompleted ? '#FFE5CC' : '#e0e0e0'}`,
-      transition: 'background 0.2s'
-    }}>
-      <input
-        type="checkbox"
+    <div className={`
+      flex items-start gap-3 p-4 rounded-lg border transition-colors
+      ${isCompleted 
+        ? 'bg-orange-50 border-orange-200' 
+        : 'bg-gray-50 border-gray-200'
+      }
+    `}>
+      <Checkbox
         checked={isCompleted}
-        onChange={onToggle}
+        onCheckedChange={onToggle}
         disabled={isUpdating}
-        style={{
-          width: '20px',
-          height: '20px',
-          cursor: isUpdating ? 'not-allowed' : 'pointer',
-          accentColor: '#fa7f05',
-          marginTop: '2px',
-          flexShrink: 0
-        }}
+        className="mt-0.5"
       />
-      <div style={{ flex: 1 }}>
-        <div style={{
-          fontSize: '16px',
-          fontWeight: isCompleted ? '500' : '400',
-          color: isCompleted ? '#666' : '#333',
-          textDecoration: isCompleted ? 'line-through' : 'none',
-          marginBottom: '4px'
-        }}>
+      <div className="flex-1">
+        <div className={`
+          text-base mb-1
+          ${isCompleted 
+            ? 'text-gray-600 line-through font-medium' 
+            : 'text-gray-900 font-normal'
+          }
+        `}>
           {item.text}
         </div>
         {(item.quantity || item.notes || item.category) && (
-          <div style={{ fontSize: '14px', color: '#666', marginTop: '8px' }}>
+          <div className="text-sm text-gray-600 mt-2">
             {item.quantity && (
-              <span style={{ marginRight: '12px' }}>Qty: {item.quantity}</span>
+              <span className="mr-3">Qty: {item.quantity}</span>
             )}
             {item.category && (
-              <span style={{ marginRight: '12px' }}>Category: {item.category}</span>
+              <span className="mr-3">Category: {item.category}</span>
             )}
             {item.notes && (
-              <div style={{ marginTop: '4px', fontStyle: 'italic' }}>
+              <div className="mt-1 italic">
                 Note: {item.notes}
               </div>
             )}
@@ -348,7 +309,7 @@ function ListItem({
         )}
       </div>
       {isUpdating && (
-        <div style={{ fontSize: '12px', color: '#999', marginTop: '2px' }}>
+        <div className="text-xs text-gray-500 mt-1">
           Updating...
         </div>
       )}
@@ -371,4 +332,3 @@ function getStatusColor(status: string): string {
       return '#999';
   }
 }
-

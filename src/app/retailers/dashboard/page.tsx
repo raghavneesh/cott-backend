@@ -9,6 +9,9 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import type { IList } from '@/types/list.types';
 
 export default function RetailerDashboardPage() {
@@ -87,21 +90,10 @@ export default function RetailerDashboardPage() {
     return d.toLocaleDateString();
   };
 
-  // Get user name for a list (we'll need to fetch this)
-  const getUserName = async (userId: string): Promise<string> => {
-    try {
-      const response = await fetch(`/api/users/${userId}`);
-      const data = await response.json();
-      return data.user?.name || 'Unknown User';
-    } catch {
-      return 'Unknown User';
-    }
-  };
-
   if (authLoading || isLoading) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ fontSize: '18px', color: '#666' }}>Loading...</div>
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-lg text-gray-600">Loading...</div>
       </div>
     );
   }
@@ -111,121 +103,67 @@ export default function RetailerDashboardPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f5f5f5' }}>
+    <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header style={{
-        background: 'white',
-        borderBottom: '1px solid #e0e0e0',
-        padding: '16px 0',
-        marginBottom: '32px'
-      }}>
-        <div style={{
-          maxWidth: '1200px',
-          margin: '0 auto',
-          padding: '0 20px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center'
-        }}>
-          <h1 style={{ fontSize: '24px', fontWeight: '600', color: '#333' }}>
-            Retailer Dashboard
-          </h1>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <span style={{ fontSize: '14px', color: '#666' }}>{user.name}</span>
-            <button
+      <header className="bg-white border-b border-gray-200 py-4 mb-8">
+        <div className="max-w-7xl mx-auto px-5 flex justify-between items-center">
+          <h1 className="text-2xl font-semibold text-gray-900">Retailer Dashboard</h1>
+          <div className="flex items-center gap-4">
+            <span className="text-sm text-gray-600">{user.name}</span>
+            <Button
               onClick={logout}
-              style={{
-                padding: '8px 16px',
-                background: '#f0f0f0',
-                color: '#333',
-                border: 'none',
-                borderRadius: '6px',
-                fontSize: '14px',
-                cursor: 'pointer',
-                transition: 'background 0.2s'
-              }}
-              onMouseEnter={(e) => e.currentTarget.style.background = '#e0e0e0'}
-              onMouseLeave={(e) => e.currentTarget.style.background = '#f0f0f0'}
+              variant="outline"
+              size="sm"
             >
               Logout
-            </button>
+            </Button>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 20px' }}>
+      <div className="max-w-7xl mx-auto px-5">
         {/* View Mode Toggle */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '24px'
-        }}>
-          <h2 style={{ fontSize: '20px', fontWeight: '600', color: '#333' }}>
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-xl font-semibold text-gray-900">
             Assigned Lists ({lists.length})
           </h2>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button
+          <div className="flex gap-2">
+            <Button
               onClick={() => setViewMode('list')}
-              style={{
-                padding: '8px 16px',
-                background: viewMode === 'list' ? '#fa7f05' : '#f0f0f0',
-                color: viewMode === 'list' ? 'white' : '#333',
-                border: 'none',
-                borderRadius: '6px',
-                fontSize: '14px',
-                cursor: 'pointer',
-                transition: 'background 0.2s'
-              }}
+              variant={viewMode === 'list' ? 'default' : 'outline'}
+              size="sm"
+              className={viewMode === 'list' ? 'bg-orange-500 hover:bg-orange-600' : ''}
             >
               List View
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={() => setViewMode('kanban')}
-              style={{
-                padding: '8px 16px',
-                background: viewMode === 'kanban' ? '#fa7f05' : '#f0f0f0',
-                color: viewMode === 'kanban' ? 'white' : '#333',
-                border: 'none',
-                borderRadius: '6px',
-                fontSize: '14px',
-                cursor: 'pointer',
-                transition: 'background 0.2s'
-              }}
+              variant={viewMode === 'kanban' ? 'default' : 'outline'}
+              size="sm"
+              className={viewMode === 'kanban' ? 'bg-orange-500 hover:bg-orange-600' : ''}
             >
               Kanban View
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* Error Message */}
         {error && (
-          <div style={{
-            background: '#fee',
-            color: '#c33',
-            padding: '12px',
-            borderRadius: '6px',
-            marginBottom: '20px',
-            fontSize: '14px'
-          }}>
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-md text-sm">
             {error}
           </div>
         )}
 
         {/* Lists Display */}
         {lists.length === 0 ? (
-          <div style={{
-            background: 'white',
-            borderRadius: '8px',
-            padding: '60px 20px',
-            textAlign: 'center',
-            color: '#666'
-          }}>
-            <p style={{ fontSize: '16px' }}>No lists assigned yet.</p>
-          </div>
+          <Card>
+            <CardContent className="py-12 text-center text-gray-600">
+              <p className="text-lg">No lists assigned yet.</p>
+            </CardContent>
+          </Card>
         ) : viewMode === 'list' ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="space-y-4">
             {lists.map((list) => (
               <ListCard key={list._id} list={list} formatDate={formatDate} />
             ))}
@@ -246,7 +184,11 @@ function ListCard({ list, formatDate }: { list: IList; formatDate: (date: Date |
     // Fetch user name
     const fetchUserName = async () => {
       try {
-        const response = await fetch(`/api/users/${list.userId}`);
+        const response = await fetch(`/api/users/${list.userId}`, {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
+          },
+        });
         const data = await response.json();
         setUserName(data.user?.name || 'Unknown User');
       } catch {
@@ -260,57 +202,40 @@ function ListCard({ list, formatDate }: { list: IList; formatDate: (date: Date |
   const completedCount = list.items?.filter(item => item.markCompletedByRetailer).length || 0;
 
   return (
-    <Link href={`/retailers/lists/${list._id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
-      <div style={{
-        background: 'white',
-        borderRadius: '8px',
-        padding: '20px',
-        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-        cursor: 'pointer',
-        transition: 'transform 0.2s, box-shadow 0.2s',
-        border: '1px solid #e0e0e0'
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.transform = 'translateY(-2px)';
-        e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.15)';
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.transform = 'translateY(0)';
-        e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1)';
-      }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-          <div style={{ flex: 1 }}>
-            <h3 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '8px', color: '#333' }}>
-              {list.name}
-            </h3>
-            <div style={{ display: 'flex', gap: '16px', fontSize: '14px', color: '#666' }}>
-              <span>👤 {userName}</span>
-              <span>📦 {itemCount} item{itemCount !== 1 ? 's' : ''}</span>
-              {completedCount > 0 && (
-                <span style={{ color: '#fa7f05' }}>✓ {completedCount} completed</span>
+    <Link href={`/retailers/lists/${list._id}`} className="block">
+      <Card className="hover:shadow-lg transition-shadow cursor-pointer border border-gray-200">
+        <CardContent className="p-6">
+          <div className="flex justify-between items-start">
+            <div className="flex-1">
+              <h3 className="text-lg font-semibold mb-2 text-gray-900">
+                {list.name}
+              </h3>
+              <div className="flex gap-4 text-sm text-gray-600">
+                <span>👤 {userName}</span>
+                <span>📦 {itemCount} item{itemCount !== 1 ? 's' : ''}</span>
+                {completedCount > 0 && (
+                  <span className="text-orange-600 font-medium">
+                    ✓ {completedCount} completed
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="text-right">
+              {list.retailerStatus && (
+                <Badge
+                  className="mb-2"
+                  style={{ backgroundColor: getStatusColor(list.retailerStatus) }}
+                >
+                  {list.retailerStatus}
+                </Badge>
               )}
+              <div className="text-xs text-gray-500 mt-2">
+                Assigned {formatDate(list.updatedAt)}
+              </div>
             </div>
           </div>
-          <div style={{ textAlign: 'right' }}>
-            {list.retailerStatus && (
-              <span style={{
-                padding: '4px 12px',
-                background: getStatusColor(list.retailerStatus),
-                color: 'white',
-                borderRadius: '12px',
-                fontSize: '12px',
-                fontWeight: '500'
-              }}>
-                {list.retailerStatus}
-              </span>
-            )}
-            <div style={{ fontSize: '12px', color: '#999', marginTop: '8px' }}>
-              Assigned {formatDate(list.updatedAt)}
-            </div>
-          </div>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </Link>
   );
 }
@@ -325,51 +250,34 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
   }));
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
       {listsByStatus.map(({ status, lists: statusLists }) => (
-        <div key={status} style={{
-          background: 'white',
-          borderRadius: '8px',
-          padding: '16px',
-          minHeight: '400px'
-        }}>
-          <h3 style={{
-            fontSize: '16px',
-            fontWeight: '600',
-            marginBottom: '16px',
-            paddingBottom: '12px',
-            borderBottom: '2px solid ' + getStatusColor(status)
-          }}>
-            {status} ({statusLists.length})
-          </h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <Card key={status} className="min-h-[400px]">
+          <CardHeader className="pb-3 border-b-2" style={{ borderBottomColor: getStatusColor(status) }}>
+            <CardTitle className="text-base">
+              {status} ({statusLists.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-4 space-y-3">
             {statusLists.map((list) => (
-              <Link key={list._id} href={`/retailers/lists/${list._id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
-                <div style={{
-                  background: '#f9f9f9',
-                  borderRadius: '6px',
-                  padding: '12px',
-                  cursor: 'pointer',
-                  transition: 'background 0.2s',
-                  border: '1px solid #e0e0e0'
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.background = '#f0f0f0'}
-                onMouseLeave={(e) => e.currentTarget.style.background = '#f9f9f9'}
-                >
-                  <div style={{ fontSize: '14px', fontWeight: '600', marginBottom: '6px', color: '#333' }}>
-                    {list.name}
-                  </div>
-                  <div style={{ fontSize: '12px', color: '#666' }}>
-                    {list.items?.length || 0} items
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#999', marginTop: '4px' }}>
-                    {formatDate(list.updatedAt)}
-                  </div>
-                </div>
+              <Link key={list._id} href={`/retailers/lists/${list._id}`} className="block">
+                <Card className="bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer border border-gray-200">
+                  <CardContent className="p-3">
+                    <div className="text-sm font-semibold mb-1 text-gray-900">
+                      {list.name}
+                    </div>
+                    <div className="text-xs text-gray-600">
+                      {list.items?.length || 0} items
+                    </div>
+                    <div className="text-xs text-gray-500 mt-1">
+                      {formatDate(list.updatedAt)}
+                    </div>
+                  </CardContent>
+                </Card>
               </Link>
             ))}
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       ))}
     </div>
   );
@@ -390,4 +298,3 @@ function getStatusColor(status: string): string {
       return '#999';
   }
 }
-

@@ -8,30 +8,76 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { FormError } from '@/components/ui/form-error';
+import { validateEmail, validatePassword } from '@/lib/validation';
 import type { IRetailerLoginRequest } from '@/types/auth.types';
 
 export default function RetailerLoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const { login } = useAuth();
 
+  // Validate email on blur
+  const handleEmailBlur = () => {
+    const error = validateEmail(email);
+    setEmailError(error);
+  };
+
+  // Validate password on blur
+  const handlePasswordBlur = () => {
+    const error = validatePassword(password);
+    setPasswordError(error);
+  };
+
+  // Validate email on change (clear error if valid)
+  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setEmail(value);
+    // Clear error if user starts typing and email becomes valid
+    if (emailError && validateEmail(value) === null) {
+      setEmailError(null);
+    }
+  };
+
+  // Validate password on change (clear error if valid)
+  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setPassword(value);
+    // Clear error if user starts typing and password becomes valid
+    if (passwordError && validatePassword(value) === null) {
+      setPasswordError(null);
+    }
+  };
+
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    setSubmitError('');
+
+    // Validate all fields
+    const emailValidationError = validateEmail(email);
+    const passwordValidationError = validatePassword(password);
+
+    setEmailError(emailValidationError);
+    setPasswordError(passwordValidationError);
+
+    // If there are validation errors, don't submit
+    if (emailValidationError || passwordValidationError) {
+      return;
+    }
+
     setIsLoading(true);
 
     try {
-      // Validate inputs
-      if (!email || !password) {
-        setError('Please enter both email and password');
-        setIsLoading(false);
-        return;
-      }
-
       // Call login API
       const response = await fetch('/api/auth/retailer/login', {
         method: 'POST',
@@ -44,14 +90,14 @@ export default function RetailerLoginPage() {
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        setError(data.error || 'Login failed. Please check your credentials.');
+        setSubmitError(data.error || 'Login failed. Please check your credentials.');
         setIsLoading(false);
         return;
       }
 
       // Check if user is a retailer
       if (data.user?.userType !== 'retailer') {
-        setError('This account is not a retailer account');
+        setSubmitError('This account is not a retailer account');
         setIsLoading(false);
         return;
       }
@@ -63,118 +109,78 @@ export default function RetailerLoginPage() {
       }
     } catch (err) {
       console.error('Login error:', err);
-      setError('An error occurred. Please try again.');
+      setSubmitError('An error occurred. Please try again.');
       setIsLoading(false);
     }
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f5f5f5' }}>
-      <div style={{ 
-        background: 'white', 
-        borderRadius: '8px', 
-        padding: '40px', 
-        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-        width: '100%',
-        maxWidth: '400px'
-      }}>
-        <h1 style={{ fontSize: '28px', marginBottom: '8px', color: '#333' }}>
-          Retailer Login
-        </h1>
-        <p style={{ color: '#666', marginBottom: '32px', fontSize: '14px' }}>
-          Sign in to access your dashboard
-        </p>
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <Card className="w-full max-w-md">
+        <CardHeader>
+          <CardTitle className="text-2xl">Retailer Login</CardTitle>
+          <CardDescription>
+            Sign in to access your dashboard
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {submitError && (
+            <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-md text-sm">
+              {submitError}
+            </div>
+          )}
 
-        {error && (
-          <div style={{
-            background: '#fee',
-            color: '#c33',
-            padding: '12px',
-            borderRadius: '6px',
-            marginBottom: '20px',
-            fontSize: '14px'
-          }}>
-            {error}
-          </div>
-        )}
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="text"
+                value={email}
+                onChange={handleEmailChange}
+                onBlur={handleEmailBlur}
+                disabled={isLoading}
+                className={`focus:ring-orange-500 ${
+                  emailError ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''
+                }`}
+                aria-invalid={!!emailError}
+                aria-describedby={emailError ? 'email-error' : undefined}
+              />
+              {emailError && (
+                <FormError id="email-error" message={emailError} />
+              )}
+            </div>
 
-        <form onSubmit={handleSubmit}>
-          <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: '#333' }}>
-              Email
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                value={password}
+                onChange={handlePasswordChange}
+                onBlur={handlePasswordBlur}
+                disabled={isLoading}
+                className={`focus:ring-orange-500 ${
+                  passwordError ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''
+                }`}
+                aria-invalid={!!passwordError}
+                aria-describedby={passwordError ? 'password-error' : undefined}
+              />
+              {passwordError && (
+                <FormError id="password-error" message={passwordError} />
+              )}
+            </div>
+
+            <Button
+              type="submit"
               disabled={isLoading}
-              style={{
-                width: '100%',
-                padding: '12px',
-                border: '1px solid #ddd',
-                borderRadius: '6px',
-                fontSize: '16px',
-                outline: 'none',
-                transition: 'border-color 0.2s'
-              }}
-              onFocus={(e) => e.target.style.borderColor = '#fa7f05'}
-              onBlur={(e) => e.target.style.borderColor = '#ddd'}
-            />
-          </div>
-
-          <div style={{ marginBottom: '24px' }}>
-            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '500', color: '#333' }}>
-              Password
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              disabled={isLoading}
-              style={{
-                width: '100%',
-                padding: '12px',
-                border: '1px solid #ddd',
-                borderRadius: '6px',
-                fontSize: '16px',
-                outline: 'none',
-                transition: 'border-color 0.2s'
-              }}
-              onFocus={(e) => e.target.style.borderColor = '#fa7f05'}
-              onBlur={(e) => e.target.style.borderColor = '#ddd'}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            style={{
-              width: '100%',
-              padding: '14px',
-              background: isLoading ? '#FFC299' : '#fa7f05',
-              color: 'white',
-              border: 'none',
-              borderRadius: '6px',
-              fontSize: '16px',
-              fontWeight: '600',
-              cursor: isLoading ? 'not-allowed' : 'pointer',
-              transition: 'background 0.2s',
-              opacity: isLoading ? 0.7 : 1
-            }}
-            onMouseEnter={(e) => {
-              if (!isLoading) e.currentTarget.style.background = '#E66F04';
-            }}
-            onMouseLeave={(e) => {
-              if (!isLoading) e.currentTarget.style.background = '#fa7f05';
-            }}
-          >
-            {isLoading ? 'Logging in...' : 'Login'}
-          </button>
-        </form>
-      </div>
+              className="w-full bg-orange-500 hover:bg-orange-600 text-white"
+            >
+              {isLoading ? 'Logging in...' : 'Login'}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   );
 }
-
