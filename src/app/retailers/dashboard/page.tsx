@@ -146,9 +146,9 @@ export default function RetailerDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="h-screen bg-gray-50 flex flex-col overflow-hidden">
       {/* Header */}
-      <header className="bg-white border-b border-gray-200 py-4 mb-8">
+      <header className="bg-white border-b border-gray-200 py-4 flex-shrink-0">
         <div className="max-w-7xl mx-auto px-5 flex justify-between items-center">
           <h1 className="text-2xl font-semibold text-gray-900">Retailer Dashboard</h1>
           <div className="flex items-center gap-4">
@@ -165,9 +165,9 @@ export default function RetailerDashboardPage() {
       </header>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-5">
+      <div className="max-w-7xl mx-auto px-5 flex-1 flex flex-col overflow-hidden w-full">
         {/* Filters and View Mode Toggle */}
-        <div className="mb-6 space-y-4">
+        <div className="mb-4 space-y-4 flex-shrink-0 pt-4">
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-semibold text-gray-900">
               Assigned Lists ({filteredLists.length})
@@ -232,38 +232,40 @@ export default function RetailerDashboardPage() {
 
         {/* Error Message */}
         {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-md text-sm">
+          <div className="mb-4 p-4 bg-red-50 border border-red-200 text-red-700 rounded-md text-sm flex-shrink-0">
             {error}
           </div>
         )}
 
         {/* Lists Display */}
-        {filteredLists.length === 0 && lists.length === 0 ? (
-          <Card>
-            <CardContent className="py-12 text-center text-gray-600">
-              <p className="text-lg">No lists assigned yet.</p>
-            </CardContent>
-          </Card>
-        ) : filteredLists.length === 0 && lists.length > 0 ? (
-          <Card>
-            <CardContent className="py-12 text-center text-gray-600">
-              <p className="text-lg">No lists found matching your search.</p>
-            </CardContent>
-          </Card>
-        ) : viewMode === 'list' ? (
-          <div className="space-y-4">
-            {filteredLists.map((list) => (
-              <ListCard 
-                key={list._id} 
-                list={list} 
-                formatDate={formatDate}
-                userName={userNames[list.userId] || 'Loading...'}
-              />
-            ))}
-          </div>
-        ) : (
-          <KanbanBoard lists={filteredLists} formatDate={formatDate} />
-        )}
+        <div className={`flex-1 min-h-0 ${viewMode === 'kanban' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+          {filteredLists.length === 0 && lists.length === 0 ? (
+            <Card>
+              <CardContent className="py-12 text-center text-gray-600">
+                <p className="text-lg">No lists assigned yet.</p>
+              </CardContent>
+            </Card>
+          ) : filteredLists.length === 0 && lists.length > 0 ? (
+            <Card>
+              <CardContent className="py-12 text-center text-gray-600">
+                <p className="text-lg">No lists found matching your search.</p>
+              </CardContent>
+            </Card>
+          ) : viewMode === 'list' ? (
+            <div className="space-y-4">
+              {filteredLists.map((list) => (
+                <ListCard 
+                  key={list._id} 
+                  list={list} 
+                  formatDate={formatDate}
+                  userName={userNames[list.userId] || 'Loading...'}
+                />
+              ))}
+            </div>
+          ) : (
+            <KanbanBoard lists={filteredLists} formatDate={formatDate} />
+          )}
+        </div>
       </div>
     </div>
   );
@@ -541,7 +543,7 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
   }));
 
   return (
-    <>
+    <div className="h-full flex flex-col">
       {/* Bill Amount Prompt Modal */}
       {billAmountPrompt?.show && (
         <div 
@@ -598,23 +600,23 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 flex-1 min-h-0 h-full max-h-[100vh]">
         {listsByStatus.map(({ status, lists: statusLists }) => (
         <Card 
           key={status} 
-          className={`min-h-[400px] transition-all ${
+          className={`h-full max-h-[80vh] flex flex-col transition-all ${
             dragOverStatus === status ? 'ring-2 ring-orange-500 ring-offset-2 bg-orange-50' : ''
           }`}
           onDragOver={(e) => handleDragOver(e, status)}
           onDragLeave={handleDragLeave}
           onDrop={(e) => handleDrop(e, status)}
         >
-          <CardHeader className="pb-3 border-b-2" style={{ borderBottomColor: getStatusColor(status) }}>
+          <CardHeader className="pb-3 border-b-2 flex-shrink-0" style={{ borderBottomColor: getStatusColor(status) }}>
             <CardTitle className="text-base">
               {status} ({statusLists.length})
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-4 space-y-3">
+          <CardContent className="p-4 space-y-3 flex-1 overflow-y-auto max-h-[calc(100vh-120px)]">
             {statusLists.length === 0 && dragOverStatus === status && draggedListId && (
               <div className="text-center py-8 text-gray-400 border-2 border-dashed border-gray-300 rounded-lg">
                 Drop here
@@ -636,7 +638,7 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
         </Card>
       ))}
       </div>
-    </>
+    </div>
   );
 }
 
