@@ -325,11 +325,19 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
   const { user } = useAuth();
   const [updatingStatuses, setUpdatingStatuses] = useState<Set<string>>(new Set());
   const [userNames, setUserNames] = useState<Record<string, string>>({});
+  const [localLists, setLocalLists] = useState<IList[]>(lists);
+  const [draggedListId, setDraggedListId] = useState<string | null>(null);
+  const [dragOverStatus, setDragOverStatus] = useState<string | null>(null);
+
+  // Update local lists when props change
+  useEffect(() => {
+    setLocalLists(lists);
+  }, [lists]);
 
   // Fetch user names for all lists
   useEffect(() => {
     const fetchUserNames = async () => {
-      const userIds = [...new Set(lists.map(list => list.userId))];
+      const userIds = [...new Set(localLists.map(list => list.userId))];
       const names: Record<string, string> = {};
 
       await Promise.all(
@@ -351,14 +359,23 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
       setUserNames(names);
     };
 
-    if (lists.length > 0) {
+    if (localLists.length > 0) {
       fetchUserNames();
     }
-  }, [lists]);
+  }, [localLists]);
 
-  // Handle status change from kanban card
+  // Handle status change from kanban card (via dropdown or drag and drop)
   const handleStatusChange = async (listId: string, newStatus: 'Received' | 'Picking' | 'Ready' | 'Completed') => {
     if (!user) return;
+
+    // Optimistically update local state first
+    setLocalLists(prevLists => 
+      prevLists.map(list => 
+        list._id === listId 
+          ? { ...list, retailerStatus: newStatus }
+          : list
+      )
+    );
 
     setUpdatingStatuses(prev => new Set(prev).add(listId));
 
@@ -380,14 +397,24 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
       const data = await response.json();
 
       if (!response.ok || !data.success) {
+        // Revert optimistic update on error
+        setLocalLists(lists);
         throw new Error(data.error || 'Failed to update status');
       }
 
-      // Reload the page to refresh the lists
-      window.location.reload();
+      // Update with server response to ensure consistency
+      setLocalLists(prevLists => 
+        prevLists.map(list => 
+          list._id === listId 
+            ? { ...list, retailerStatus: newStatus }
+            : list
+        )
+      );
     } catch (err) {
       console.error('Error updating status:', err);
       alert('Failed to update status. Please try again.');
+      // Revert to original lists on error
+      setLocalLists(lists);
     } finally {
       setUpdatingStatuses(prev => {
         const next = new Set(prev);
@@ -397,23 +424,74 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
     }
   };
 
+  // Handle drag start
+  const handleDragStart = (e: React.DragEvent, listId: string) => {
+    setDraggedListId(listId);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/html', listId);
+  };
+
+  // Handle drag over
+  const handleDragOver = (e: React.DragEvent, status: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverStatus(status);
+  };
+
+  // Handle drag leave
+  const handleDragLeave = () => {
+    setDragOverStatus(null);
+  };
+
+  // Handle drop
+  const handleDrop = (e: React.DragEvent, targetStatus: 'Received' | 'Picking' | 'Ready' | 'Completed') => {
+    e.preventDefault();
+    setDragOverStatus(null);
+
+    if (!draggedListId) return;
+
+    // Find the dragged list
+    const draggedList = localLists.find(list => list._id === draggedListId);
+    if (!draggedList || draggedList.retailerStatus === targetStatus) {
+      setDraggedListId(null);
+      return;
+    }
+
+    // Update status via drag and drop
+    handleStatusChange(draggedListId, targetStatus);
+    setDraggedListId(null);
+  };
+
   const statuses: Array<'Received' | 'Picking' | 'Ready' | 'Completed'> = ['Received', 'Picking', 'Ready', 'Completed'];
   
   const listsByStatus = statuses.map(status => ({
     status,
-    lists: lists.filter(list => list.retailerStatus === status)
+    lists: localLists.filter(list => list.retailerStatus === status)
   }));
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
       {listsByStatus.map(({ status, lists: statusLists }) => (
-        <Card key={status} className="min-h-[400px]">
+        <Card 
+          key={status} 
+          className={`min-h-[400px] transition-all ${
+            dragOverStatus === status ? 'ring-2 ring-orange-500 ring-offset-2 bg-orange-50' : ''
+          }`}
+          onDragOver={(e) => handleDragOver(e, status)}
+          onDragLeave={handleDragLeave}
+          onDrop={(e) => handleDrop(e, status)}
+        >
           <CardHeader className="pb-3 border-b-2" style={{ borderBottomColor: getStatusColor(status) }}>
             <CardTitle className="text-base">
               {status} ({statusLists.length})
             </CardTitle>
           </CardHeader>
           <CardContent className="p-4 space-y-3">
+            {statusLists.length === 0 && dragOverStatus === status && draggedListId && (
+              <div className="text-center py-8 text-gray-400 border-2 border-dashed border-gray-300 rounded-lg">
+                Drop here
+              </div>
+            )}
             {statusLists.map((list) => (
               <KanbanCard
                 key={list._id}
@@ -422,6 +500,8 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
                 userName={userNames[list.userId] || 'Loading...'}
                 onStatusChange={handleStatusChange}
                 isUpdating={updatingStatuses.has(list._id)}
+                onDragStart={handleDragStart}
+                isDragging={draggedListId === list._id}
               />
             ))}
           </CardContent>
@@ -431,29 +511,50 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
   );
 }
 
-// Kanban Card Component with status dropdown
+// Kanban Card Component with status dropdown and drag support
 function KanbanCard({
   list,
   formatDate,
   userName,
   onStatusChange,
   isUpdating,
+  onDragStart,
+  isDragging,
 }: {
   list: IList;
   formatDate: (date: Date | string) => string;
   userName: string;
   onStatusChange: (listId: string, status: 'Received' | 'Picking' | 'Ready' | 'Completed') => void;
   isUpdating: boolean;
+  onDragStart: (e: React.DragEvent, listId: string) => void;
+  isDragging: boolean;
 }) {
   const handleStatusSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     e.stopPropagation(); // Prevent navigation when clicking dropdown
     onStatusChange(list._id, e.target.value as 'Received' | 'Picking' | 'Ready' | 'Completed');
   };
 
+  const handleDragStart = (e: React.DragEvent) => {
+    onDragStart(e, list._id);
+  };
+
   return (
-    <Card className="bg-gray-50 hover:bg-gray-100 transition-colors border border-gray-200">
+    <Card 
+      className={`
+        bg-gray-50 hover:bg-gray-100 transition-all border border-gray-200 cursor-move
+        ${isDragging ? 'opacity-50 scale-95' : ''}
+        ${isUpdating ? 'pointer-events-none' : ''}
+      `}
+      draggable={!isUpdating}
+      onDragStart={handleDragStart}
+    >
       <CardContent className="p-3">
-        <Link href={`/retailers/lists/${list._id}`} className="block mb-2">
+        <Link href={`/retailers/lists/${list._id}`} className="block mb-2" onClick={(e) => {
+          // Prevent navigation when dragging
+          if (isDragging) {
+            e.preventDefault();
+          }
+        }}>
           <div className="text-sm font-semibold mb-1 text-gray-900">
             {list.name}
           </div>
@@ -477,6 +578,7 @@ function KanbanCard({
             onChange={handleStatusSelectChange}
             disabled={isUpdating}
             onClick={(e) => e.stopPropagation()} // Prevent navigation
+            onMouseDown={(e) => e.stopPropagation()} // Prevent drag when clicking dropdown
             className={`
               w-full px-2 py-1 rounded text-xs font-medium
               focus:outline-none focus:ring-2 focus:ring-orange-500
@@ -497,6 +599,9 @@ function KanbanCard({
           {isUpdating && (
             <div className="text-xs text-gray-500 mt-1">Updating...</div>
           )}
+          <div className="text-xs text-gray-400 mt-1 italic">
+            💡 Drag to move between columns
+          </div>
         </div>
       </CardContent>
     </Card>

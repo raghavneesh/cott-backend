@@ -174,10 +174,9 @@ export default function RetailerListDetailPage() {
           updatedItems.every(item => item.markCompletedByRetailer === true);
         
         const updatedStatus = allItemsChecked && 
-          list.retailerStatus !== 'Picking' && 
           list.retailerStatus !== 'Ready' && 
           list.retailerStatus !== 'Completed'
-          ? 'Picking'
+          ? 'Ready'
           : list.retailerStatus;
         
         setList({ ...list, items: updatedItems, retailerStatus: updatedStatus });

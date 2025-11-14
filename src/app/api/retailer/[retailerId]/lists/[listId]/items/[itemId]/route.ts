@@ -138,14 +138,14 @@ export async function PUT(
     item.updatedAt = new Date();
 
     // Check if all items are now checked by retailer
-    // If so, automatically update list status to "Picking"
+    // If so, automatically update list status to "Ready"
     const allItemsChecked = list.items.length > 0 && 
       list.items.every(item => item.markCompletedByRetailer === true);
     
-    if (allItemsChecked && list.retailerStatus !== 'Picking' && list.retailerStatus !== 'Ready' && list.retailerStatus !== 'Completed') {
-      // Only auto-update to Picking if status is not already Picking, Ready, or Completed
+    if (allItemsChecked && list.retailerStatus !== 'Ready' && list.retailerStatus !== 'Completed') {
+      // Only auto-update to Ready if status is not already Ready or Completed
       // This prevents overriding manual status changes
-      list.retailerStatus = 'Picking';
+      list.retailerStatus = 'Ready';
     }
 
     // Save the list
