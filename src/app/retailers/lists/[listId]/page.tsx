@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import type { IList, IListItem } from '@/types/list.types';
 
 export default function RetailerListDetailPage() {
@@ -27,6 +29,8 @@ export default function RetailerListDetailPage() {
   const [error, setError] = useState('');
   const [updatingItems, setUpdatingItems] = useState<Set<string>>(new Set());
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [billAmountPrompt, setBillAmountPrompt] = useState<boolean>(false);
+  const [billAmountInput, setBillAmountInput] = useState<string>('');
 
   // Redirect if not authenticated or not a retailer
   useEffect(() => {
@@ -89,8 +93,18 @@ export default function RetailerListDetailPage() {
   }, [user, listId, router]);
 
   // Handle status change
-  const handleStatusChange = async (newStatus: 'Received' | 'Picking' | 'Ready' | 'Completed') => {
+  const handleStatusChange = async (
+    newStatus: 'Received' | 'Picking' | 'Ready' | 'Completed',
+    billAmount?: number
+  ) => {
     if (!user || !list) return;
+
+    // If status is Completed, show prompt for bill amount
+    if (newStatus === 'Completed' && billAmount === undefined) {
+      setBillAmountPrompt(true);
+      setBillAmountInput(list.billAmount?.toString() || '');
+      return; // Don't update status yet, wait for user input
+    }
 
     setUpdatingStatus(true);
 
@@ -105,7 +119,10 @@ export default function RetailerListDetailPage() {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
           },
-          body: JSON.stringify({ status: newStatus }),
+          body: JSON.stringify({ 
+            status: newStatus,
+            billAmount: billAmount !== undefined ? billAmount : undefined,
+          }),
         }
       );
 
@@ -117,7 +134,11 @@ export default function RetailerListDetailPage() {
 
       // Update local state
       if (list) {
-        setList({ ...list, retailerStatus: newStatus });
+        setList({ 
+          ...list, 
+          retailerStatus: newStatus,
+          billAmount: data.data?.billAmount || list.billAmount,
+        });
       }
     } catch (err) {
       console.error('Error updating status:', err);
@@ -125,6 +146,35 @@ export default function RetailerListDetailPage() {
     } finally {
       setUpdatingStatus(false);
     }
+  };
+
+  // Handle bill amount prompt submission
+  const handleBillAmountSubmit = async () => {
+    const amount = billAmountInput.trim() === '' 
+      ? undefined 
+      : parseFloat(billAmountInput);
+
+    if (amount !== undefined && (isNaN(amount) || amount < 0)) {
+      alert('Please enter a valid non-negative number');
+      return;
+    }
+
+    // Close prompt
+    setBillAmountPrompt(false);
+    const inputValue = billAmountInput;
+    setBillAmountInput('');
+
+    // Update status with bill amount
+    await handleStatusChange('Completed', amount);
+  };
+
+  // Handle bill amount prompt cancellation
+  const handleBillAmountCancel = async () => {
+    setBillAmountPrompt(false);
+    setBillAmountInput('');
+
+    // Still update status to Completed even without bill amount
+    await handleStatusChange('Completed', undefined);
   };
 
   // Handle checkbox change for markCompletedByRetailer
@@ -299,9 +349,65 @@ export default function RetailerListDetailPage() {
               <div>
                 <strong className="text-gray-900">Assigned:</strong> {formatDate(list.assignedAt || list.updatedAt)}
               </div>
+              {list.billAmount !== undefined && list.billAmount !== null && (
+                <div>
+                  <strong className="text-gray-900">Bill Amount:</strong>{' '}
+                  <span className="text-green-600 font-semibold">${list.billAmount.toFixed(2)}</span>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
+
+        {/* Bill Amount Prompt Modal */}
+        {billAmountPrompt && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <Card className="w-full max-w-md mx-4">
+              <CardHeader>
+                <CardTitle>Enter Bill Amount</CardTitle>
+                <CardDescription>
+                  Enter the bill amount for "{list.name}" (optional)
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label htmlFor="bill-amount">Bill Amount</Label>
+                  <Input
+                    id="bill-amount"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    value={billAmountInput}
+                    onChange={(e) => setBillAmountInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        handleBillAmountSubmit();
+                      } else if (e.key === 'Escape') {
+                        handleBillAmountCancel();
+                      }
+                    }}
+                    autoFocus
+                  />
+                </div>
+                <div className="flex gap-2 justify-end">
+                  <Button
+                    variant="outline"
+                    onClick={handleBillAmountCancel}
+                  >
+                    Skip
+                  </Button>
+                  <Button
+                    onClick={handleBillAmountSubmit}
+                    className="bg-orange-500 hover:bg-orange-600"
+                  >
+                    Save
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
         {/* Items List */}
         <Card>

@@ -12,6 +12,8 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import type { IList } from '@/types/list.types';
 
 export default function RetailerDashboardPage() {
@@ -20,7 +22,7 @@ export default function RetailerDashboardPage() {
   const [lists, setLists] = useState<IList[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
-  const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'kanban'>('kanban');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [userNames, setUserNames] = useState<Record<string, string>>({});
@@ -312,6 +314,11 @@ function ListCard({
               <div className="text-xs text-gray-500 mt-2">
                 Assigned {formatDate(list.assignedAt || list.updatedAt)}
               </div>
+              {list.billAmount !== undefined && list.billAmount !== null && (
+                <div className="text-xs font-semibold text-green-600 mt-1">
+                  💰 ${list.billAmount.toFixed(2)}
+                </div>
+              )}
             </div>
           </div>
         </CardContent>
@@ -328,6 +335,12 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
   const [localLists, setLocalLists] = useState<IList[]>(lists);
   const [draggedListId, setDraggedListId] = useState<string | null>(null);
   const [dragOverStatus, setDragOverStatus] = useState<string | null>(null);
+  const [billAmountPrompt, setBillAmountPrompt] = useState<{
+    listId: string;
+    listName: string;
+    show: boolean;
+  } | null>(null);
+  const [billAmountInput, setBillAmountInput] = useState<string>('');
 
   // Update local lists when props change
   useEffect(() => {
@@ -365,14 +378,30 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
   }, [localLists]);
 
   // Handle status change from kanban card (via dropdown or drag and drop)
-  const handleStatusChange = async (listId: string, newStatus: 'Received' | 'Picking' | 'Ready' | 'Completed') => {
+  const handleStatusChange = async (
+    listId: string, 
+    newStatus: 'Received' | 'Picking' | 'Ready' | 'Completed',
+    billAmount?: number
+  ) => {
     if (!user) return;
+
+    // If status is Completed, show prompt for bill amount
+    if (newStatus === 'Completed' && billAmount === undefined) {
+      const list = localLists.find(l => l._id === listId);
+      setBillAmountPrompt({
+        listId,
+        listName: list?.name || 'List',
+        show: true,
+      });
+      setBillAmountInput(list?.billAmount?.toString() || '');
+      return; // Don't update status yet, wait for user input
+    }
 
     // Optimistically update local state first
     setLocalLists(prevLists => 
       prevLists.map(list => 
         list._id === listId 
-          ? { ...list, retailerStatus: newStatus }
+          ? { ...list, retailerStatus: newStatus, billAmount: billAmount !== undefined ? billAmount : list.billAmount }
           : list
       )
     );
@@ -390,7 +419,10 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
             'Content-Type': 'application/json',
             Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
           },
-          body: JSON.stringify({ status: newStatus }),
+          body: JSON.stringify({ 
+            status: newStatus,
+            billAmount: billAmount !== undefined ? billAmount : undefined,
+          }),
         }
       );
 
@@ -406,7 +438,7 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
       setLocalLists(prevLists => 
         prevLists.map(list => 
           list._id === listId 
-            ? { ...list, retailerStatus: newStatus }
+            ? { ...list, retailerStatus: newStatus, billAmount: data.data?.billAmount || list.billAmount }
             : list
         )
       );
@@ -422,6 +454,40 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
         return next;
       });
     }
+  };
+
+  // Handle bill amount prompt submission
+  const handleBillAmountSubmit = async () => {
+    if (!billAmountPrompt) return;
+
+    const amount = billAmountInput.trim() === '' 
+      ? undefined 
+      : parseFloat(billAmountInput);
+
+    if (amount !== undefined && (isNaN(amount) || amount < 0)) {
+      alert('Please enter a valid non-negative number');
+      return;
+    }
+
+    // Close prompt
+    setBillAmountPrompt(null);
+    const listId = billAmountPrompt.listId;
+
+    // Update status with bill amount
+    await handleStatusChange(listId, 'Completed', amount);
+    setBillAmountInput('');
+  };
+
+  // Handle bill amount prompt cancellation
+  const handleBillAmountCancel = async () => {
+    if (!billAmountPrompt) return;
+
+    const listId = billAmountPrompt.listId;
+    setBillAmountPrompt(null);
+    setBillAmountInput('');
+
+    // Still update status to Completed even without bill amount
+    await handleStatusChange(listId, 'Completed', undefined);
   };
 
   // Handle drag start
@@ -470,8 +536,59 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
   }));
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-      {listsByStatus.map(({ status, lists: statusLists }) => (
+    <>
+      {/* Bill Amount Prompt Modal */}
+      {billAmountPrompt?.show && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <Card className="w-full max-w-md mx-4">
+            <CardHeader>
+              <CardTitle>Enter Bill Amount</CardTitle>
+              <CardDescription>
+                Enter the bill amount for "{billAmountPrompt.listName}" (optional)
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Label htmlFor="bill-amount">Bill Amount</Label>
+                <Input
+                  id="bill-amount"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="0.00"
+                  value={billAmountInput}
+                  onChange={(e) => setBillAmountInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      handleBillAmountSubmit();
+                    } else if (e.key === 'Escape') {
+                      handleBillAmountCancel();
+                    }
+                  }}
+                  autoFocus
+                />
+              </div>
+              <div className="flex gap-2 justify-end">
+                <Button
+                  variant="outline"
+                  onClick={handleBillAmountCancel}
+                >
+                  Skip
+                </Button>
+                <Button
+                  onClick={handleBillAmountSubmit}
+                  className="bg-orange-500 hover:bg-orange-600"
+                >
+                  Save
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {listsByStatus.map(({ status, lists: statusLists }) => (
         <Card 
           key={status} 
           className={`min-h-[400px] transition-all ${
@@ -507,7 +624,8 @@ function KanbanBoard({ lists, formatDate }: { lists: IList[]; formatDate: (date:
           </CardContent>
         </Card>
       ))}
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -567,6 +685,11 @@ function KanbanCard({
           <div className="text-xs text-gray-500 mt-1">
             Assigned {formatDate(list.assignedAt || list.updatedAt)}
           </div>
+          {list.billAmount !== undefined && list.billAmount !== null && (
+            <div className="text-xs font-semibold text-green-600 mt-1">
+              💰 ${list.billAmount.toFixed(2)}
+            </div>
+          )}
         </Link>
         <div className="mt-2 pt-2 border-t border-gray-200">
           <label htmlFor={`status-${list._id}`} className="text-xs text-gray-600 block mb-1">

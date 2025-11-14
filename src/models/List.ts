@@ -136,6 +136,11 @@ const listSchema = new Schema({
   assignedAt: {
     type: Date,
   },
+  // Bill amount entered by retailer when marking list as completed
+  billAmount: {
+    type: Number,
+    min: [0, 'Bill amount must be non-negative'],
+  },
 }, {
   timestamps: true, // Automatically manage createdAt and updatedAt fields
 });

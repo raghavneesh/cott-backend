@@ -71,10 +71,32 @@ export async function PUT(
       );
     }
 
-    // Update the list status
+    // Validate bill amount if provided
+    if (body.billAmount !== undefined) {
+      if (typeof body.billAmount !== 'number' || body.billAmount < 0) {
+        return NextResponse.json(
+          { success: false, error: 'Bill amount must be a non-negative number' },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Prepare update object
+    const updateData: any = { retailerStatus: body.status };
+    
+    // Only update billAmount if status is Completed and amount is provided
+    // If status is not Completed, clear billAmount
+    if (body.status === 'Completed' && body.billAmount !== undefined) {
+      updateData.billAmount = body.billAmount;
+    } else if (body.status !== 'Completed') {
+      // Clear bill amount if status is changed from Completed to something else
+      updateData.billAmount = null;
+    }
+
+    // Update the list status and optionally bill amount
     const updatedList = await List.findOneAndUpdate(
       { _id: listId, assignedRetailerId: actualRetailerId },
-      { retailerStatus: body.status },
+      updateData,
       { new: true, runValidators: true }
     ).lean();
 

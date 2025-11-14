@@ -16,6 +16,7 @@ export interface IList {
   assignedRetailerId?: string;
   retailerStatus?: 'Received' | 'Picking' | 'Ready' | 'Completed';
   assignedAt?: Date; // Timestamp when list was assigned to retailer (set only once)
+  billAmount?: number; // Bill amount entered by retailer when marking as completed
   createdAt: Date;
   updatedAt: Date;
 }
@@ -81,6 +82,7 @@ export interface IAssignListToRetailerRequest {
 
 export interface IUpdateRetailerStatusRequest {
   status: 'Received' | 'Picking' | 'Ready' | 'Completed';
+  billAmount?: number; // Optional bill amount when marking as Completed
 }
 
 export interface IRetailerUpdateItemRequest {
@@ -185,6 +187,7 @@ export interface IListDocument {
   assignedRetailerId?: string;
   retailerStatus?: 'Received' | 'Picking' | 'Ready' | 'Completed';
   assignedAt?: Date; // Timestamp when list was assigned to retailer (set only once)
+  billAmount?: number; // Bill amount entered by retailer when marking as completed
   createdAt: Date;
   updatedAt: Date;
 }
