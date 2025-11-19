@@ -15,7 +15,9 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import WhatsAppShare from '@/components/WhatsAppShare';
 import type { IList, IListItem } from '@/types/list.types';
+import type { IRetailerProfile } from '@/types/user.types';
 
 export default function RetailerListDetailPage() {
   const { user, isLoading: authLoading } = useAuth();
@@ -25,6 +27,8 @@ export default function RetailerListDetailPage() {
 
   const [list, setList] = useState<IList | null>(null);
   const [userName, setUserName] = useState<string>('Loading...');
+  const [userPhone, setUserPhone] = useState<string>('');
+  const [retailerProfile, setRetailerProfile] = useState<IRetailerProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [updatingItems, setUpdatingItems] = useState<Set<string>>(new Set());
@@ -78,6 +82,22 @@ export default function RetailerListDetailPage() {
           setUserName(userData.user?.name || 'Unknown User');
         } catch {
           setUserName('Unknown User');
+        }
+
+        // Fetch retailer profile for store details
+        try {
+          const retailerProfileResponse = await fetch(`/api/retailer/${retailerId}`, {
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
+            },
+          });
+          const retailerProfileData = await retailerProfileResponse.json();
+          if (retailerProfileData.success && retailerProfileData.data) {
+            setRetailerProfile(retailerProfileData.data);
+          }
+        } catch (err) {
+          console.error('Error fetching retailer profile:', err);
+          // Continue without retailer profile
         }
       } catch (err) {
         console.error('Error fetching list:', err);
@@ -303,6 +323,13 @@ export default function RetailerListDetailPage() {
             </h1>
           </div>
           <div className="flex items-center gap-3">
+            {/* WhatsApp Share Button - Hidden for now */}
+            {/* <WhatsAppShare
+              list={list}
+              retailerProfile={retailerProfile}
+              customerName={userName}
+              customerPhone={userPhone}
+            /> */}
             <label htmlFor="status-select" className="text-sm font-medium text-gray-700">
               Status:
             </label>
