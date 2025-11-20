@@ -30,9 +30,9 @@ import { verifyTokenEdge, extractTokenFromHeader } from '@/lib/jwt-edge';
 const protectedRoutes = ['/dashboard'];
 
 // Define which API routes require authentication
-// These routes will have x-user-id header set by middleware
+// These routes will have x-user-id and x-user-type headers set by middleware
 // Note: /api/auth/verify is intentionally NOT included (special case)
-// Note: /api/auth/retailer/register and /api/auth/retailer/login are NOT included (authentication endpoints)
+// Note: /api/auth/google, /api/auth/login, /api/auth/retailer/register and /api/auth/retailer/login are NOT included (authentication endpoints)
 const protectedApiRoutes = [
   '/api/auth/me',
   '/api/lists',
@@ -40,6 +40,7 @@ const protectedApiRoutes = [
   '/api/retailer', // All retailer API routes require authentication
   '/api/users/retailers',
   '/api/users', // User API routes require authentication
+  '/api/admin', // All admin API routes require authentication
   // Add more protected routes here as you build them
   // Example: '/api/posts', '/api/profile', etc.
 ];
@@ -74,8 +75,12 @@ export async function middleware(request: NextRequest) {
 
   // Handle protected API routes
   if (isProtectedApiRoute) {
-    // Skip authentication for retailer registration and login endpoints
-    if (pathname === '/api/auth/retailer/register' || pathname === '/api/auth/retailer/login') {
+    // Skip authentication for authentication endpoints
+    if (
+      pathname === '/api/auth/retailer/register' ||
+      pathname === '/api/auth/retailer/login' ||
+      pathname === '/api/auth/login'
+    ) {
       return NextResponse.next();
     }
 
@@ -108,12 +113,15 @@ export async function middleware(request: NextRequest) {
       );
     }
 
-    console.log('[Middleware] Token valid, userId:', payload.userId);
+    console.log('[Middleware] Token valid, userId:', payload.userId, 'userType:', payload.userType);
     
-    // Token is valid, attach user ID to request headers
-    // Protected routes can read this header instead of re-verifying token
+    // Token is valid, attach user ID and userType to request headers
+    // Protected routes can read these headers instead of re-verifying token
     const requestHeaders = new Headers(request.headers);
     requestHeaders.set('x-user-id', payload.userId);
+    if (payload.userType) {
+      requestHeaders.set('x-user-type', payload.userType);
+    }
 
     return NextResponse.next({
       request: {
