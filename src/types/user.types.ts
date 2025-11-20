@@ -17,7 +17,7 @@ export interface IUser {
   email: string;
   name: string;
   picture?: string;
-  userType: 'regular' | 'retailer';
+  userType: "regular" | "retailer" | "admin";
   retailerProfileId?: string;
   attachedRetailers?: IAttachedRetailer[];
   createdAt: Date;
@@ -30,7 +30,7 @@ export interface IUserDocument {
   email: string;
   name: string;
   picture?: string;
-  userType: 'regular' | 'retailer';
+  userType: "regular" | "retailer" | "admin";
   retailerProfileId?: string;
   attachedRetailers?: IAttachedRetailer[];
   createdAt: Date;
@@ -68,7 +68,7 @@ export interface IUserAuth {
   googleId?: string; // Optional for email/password users
   passwordHash?: string; // Optional, only for email/password authentication
   refreshToken?: string;
-  provider: 'google' | 'email';
+  provider: "google" | "email";
   createdAt: Date;
   updatedAt: Date;
 }
@@ -80,8 +80,7 @@ export interface IUserAuthDocument {
   googleId?: string; // Optional for email/password users
   passwordHash?: string; // Optional, only for email/password authentication
   refreshToken?: string;
-  provider: 'google' | 'email';
+  provider: "google" | "email";
   createdAt: Date;
   updatedAt: Date;
 }
-
