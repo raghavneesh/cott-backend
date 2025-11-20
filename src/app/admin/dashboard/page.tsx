@@ -20,6 +20,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  Building2,
+  Mail,
+  User,
+  Phone,
+  MapPin,
+  Link2,
+  Calendar,
+} from "lucide-react";
 
 interface Retailer {
   _id: string;
@@ -123,7 +132,10 @@ export default function AdminDashboardPage() {
         await response.json();
 
       if (!response.ok || !data.success) {
-        setError((data as any).error || "Failed to load retailers");
+        setError(
+          ("error" in data ? data.error : undefined) ||
+            "Failed to load retailers"
+        );
         setIsLoading(false);
         return;
       }
@@ -506,46 +518,91 @@ export default function AdminDashboardPage() {
             {retailers.map((retailer) => (
               <Card
                 key={retailer._id}
-                className="hover:shadow-md transition-shadow"
+                className="hover:shadow-lg transition-all duration-200 border-l-4 border-l-blue-500"
               >
                 <CardContent className="p-6">
-                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-                    <div className="flex-1">
-                      <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                        {retailer.businessName}
-                      </h3>
-                      <div className="space-y-1 text-sm text-gray-600">
-                        <p>
-                          <span className="font-medium">Email:</span>{" "}
-                          {retailer.userId?.email || "N/A"}
-                        </p>
-                        <p>
-                          <span className="font-medium">Owner:</span>{" "}
-                          {retailer.userId?.name || "N/A"}
-                        </p>
-                        {retailer.phone && (
-                          <p>
-                            <span className="font-medium">Phone:</span>{" "}
-                            {retailer.phone}
-                          </p>
-                        )}
-                        {retailer.address && (
-                          <p>
-                            <span className="font-medium">Address:</span>{" "}
-                            {retailer.address}
-                          </p>
-                        )}
-                        <p>
-                          <span className="font-medium">Slug:</span>{" "}
-                          <code className="bg-gray-100 px-1 py-0.5 rounded text-xs">
-                            {retailer.uniqueSlug}
-                          </code>
-                        </p>
-                        <p>
-                          <span className="font-medium">Created:</span>{" "}
-                          {formatDate(retailer.createdAt)}
-                        </p>
+                  <div className="space-y-4">
+                    {/* Header */}
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-start gap-3 flex-1">
+                        <div className="p-2 bg-blue-50 rounded-lg">
+                          <Building2 className="h-5 w-5 text-blue-600" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="text-xl font-bold text-gray-900 mb-1 truncate">
+                            {retailer.businessName}
+                          </h3>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-100 text-gray-700 rounded-md text-xs font-medium">
+                              <Link2 className="h-3 w-3" />
+                              {retailer.uniqueSlug}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-100 text-gray-700 rounded-md text-xs">
+                              <Calendar className="h-3 w-3" />
+                              {formatDate(retailer.createdAt)}
+                            </span>
+                          </div>
+                        </div>
                       </div>
+                    </div>
+
+                    {/* Details Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-gray-100">
+                      {/* Email */}
+                      <div className="flex items-start gap-3">
+                        <Mail className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-0.5">
+                            Email
+                          </p>
+                          <p className="text-sm text-gray-900 break-words">
+                            {retailer.userId?.email || "N/A"}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Owner */}
+                      <div className="flex items-start gap-3">
+                        <User className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-0.5">
+                            Owner
+                          </p>
+                          <p className="text-sm text-gray-900">
+                            {retailer.userId?.name || "N/A"}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Phone */}
+                      {retailer.phone && (
+                        <div className="flex items-start gap-3">
+                          <Phone className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-0.5">
+                              Phone
+                            </p>
+                            <p className="text-sm text-gray-900">
+                              {retailer.phone}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Address */}
+                      {retailer.address && (
+                        <div className="flex items-start gap-3">
+                          <MapPin className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-0.5">
+                              Address
+                            </p>
+                            <p className="text-sm text-gray-900 break-words">
+                              {retailer.address}
+                            </p>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </CardContent>
