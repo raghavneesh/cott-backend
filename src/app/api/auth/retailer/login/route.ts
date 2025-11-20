@@ -59,14 +59,17 @@
  *               $ref: '#/components/schemas/Error'
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { connectToDatabase } from '@/lib/mongodb';
-import { comparePassword } from '@/lib/password';
-import { generateToken } from '@/lib/jwt';
-import User from '@/models/User';
-import UserAuth from '@/models/UserAuth';
-import type { IRetailerLoginRequest, IRetailerAuthResponse } from '@/types/auth.types';
-import type { IUser } from '@/types/user.types';
+import { NextRequest, NextResponse } from "next/server";
+import { connectToDatabase } from "@/lib/mongodb";
+import { comparePassword } from "@/lib/password";
+import { generateToken } from "@/lib/jwt";
+import User from "@/models/User";
+import UserAuth from "@/models/UserAuth";
+import type {
+  IRetailerLoginRequest,
+  IRetailerAuthResponse,
+} from "@/types/auth.types";
+import type { IUser } from "@/types/user.types";
 
 export async function POST(request: NextRequest) {
   try {
@@ -77,59 +80,74 @@ export async function POST(request: NextRequest) {
     const body: IRetailerLoginRequest = await request.json();
 
     // Validate required fields
-    if (!body.email || typeof body.email !== 'string') {
+    if (!body.email || typeof body.email !== "string") {
       return NextResponse.json(
-        { success: false, error: 'Email is required' } as IRetailerAuthResponse,
+        { success: false, error: "Email is required" } as IRetailerAuthResponse,
         { status: 400 }
       );
     }
 
-    if (!body.password || typeof body.password !== 'string') {
+    if (!body.password || typeof body.password !== "string") {
       return NextResponse.json(
-        { success: false, error: 'Password is required' } as IRetailerAuthResponse,
+        {
+          success: false,
+          error: "Password is required",
+        } as IRetailerAuthResponse,
         { status: 400 }
       );
     }
 
     // Find user by email and verify they are a retailer
-    const user = await User.findOne({ 
+    const user = await User.findOne({
       email: body.email.toLowerCase(),
-      userType: 'retailer'
+      userType: "retailer",
     });
 
     if (!user) {
       // Don't reveal if email exists or not (security best practice)
       return NextResponse.json(
-        { success: false, error: 'Invalid email or password' } as IRetailerAuthResponse,
+        {
+          success: false,
+          error: "Invalid email or password",
+        } as IRetailerAuthResponse,
         { status: 401 }
       );
     }
 
     // Find user auth record with password hash
-    const userAuth = await UserAuth.findOne({ 
+    const userAuth = await UserAuth.findOne({
       userId: user._id.toString(),
-      provider: 'email'
-    }).select('+passwordHash'); // Explicitly select passwordHash
+      provider: "email",
+    }).select("+passwordHash"); // Explicitly select passwordHash
 
     if (!userAuth || !userAuth.passwordHash) {
       return NextResponse.json(
-        { success: false, error: 'Invalid email or password' } as IRetailerAuthResponse,
+        {
+          success: false,
+          error: "Invalid email or password",
+        } as IRetailerAuthResponse,
         { status: 401 }
       );
     }
 
     // Verify password
-    const isPasswordValid = await comparePassword(body.password, userAuth.passwordHash);
+    const isPasswordValid = await comparePassword(
+      body.password,
+      userAuth.passwordHash
+    );
 
     if (!isPasswordValid) {
       return NextResponse.json(
-        { success: false, error: 'Invalid email or password' } as IRetailerAuthResponse,
+        {
+          success: false,
+          error: "Invalid email or password",
+        } as IRetailerAuthResponse,
         { status: 401 }
       );
     }
 
-    // Generate JWT token
-    const token = generateToken(user._id.toString());
+    // Generate JWT token with userType
+    const token = generateToken(user._id.toString(), user.userType);
 
     // Prepare safe user object to return
     const safeUser: IUser = {
@@ -153,11 +171,10 @@ export async function POST(request: NextRequest) {
       { status: 200 }
     );
   } catch (error) {
-    console.error('Error in retailer login:', error);
+    console.error("Error in retailer login:", error);
     return NextResponse.json(
-      { success: false, error: 'Failed to login' } as IRetailerAuthResponse,
+      { success: false, error: "Failed to login" } as IRetailerAuthResponse,
       { status: 500 }
     );
   }
 }
-
