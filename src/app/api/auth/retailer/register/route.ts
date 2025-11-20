@@ -80,15 +80,18 @@
  *               $ref: '#/components/schemas/Error'
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { connectToDatabase } from '@/lib/mongodb';
-import { hashPassword } from '@/lib/password';
-import { generateToken } from '@/lib/jwt';
-import User from '@/models/User';
-import UserAuth from '@/models/UserAuth';
-import RetailerProfile from '@/models/RetailerProfile';
-import type { IRetailerRegisterRequest, IRetailerAuthResponse } from '@/types/auth.types';
-import type { IUser } from '@/types/user.types';
+import { NextRequest, NextResponse } from "next/server";
+import { connectToDatabase } from "@/lib/mongodb";
+import { hashPassword } from "@/lib/password";
+import { generateToken } from "@/lib/jwt";
+import User from "@/models/User";
+import UserAuth from "@/models/UserAuth";
+import RetailerProfile from "@/models/RetailerProfile";
+import type {
+  IRetailerRegisterRequest,
+  IRetailerAuthResponse,
+} from "@/types/auth.types";
+import type { IUser } from "@/types/user.types";
 
 export async function POST(request: NextRequest) {
   try {
@@ -99,37 +102,58 @@ export async function POST(request: NextRequest) {
     const body: IRetailerRegisterRequest = await request.json();
 
     // Validate required fields
-    if (!body.email || typeof body.email !== 'string') {
+    if (!body.email || typeof body.email !== "string") {
       return NextResponse.json(
-        { success: false, error: 'Email is required' } as IRetailerAuthResponse,
+        { success: false, error: "Email is required" } as IRetailerAuthResponse,
         { status: 400 }
       );
     }
 
-    if (!body.password || typeof body.password !== 'string') {
+    if (!body.password || typeof body.password !== "string") {
       return NextResponse.json(
-        { success: false, error: 'Password is required' } as IRetailerAuthResponse,
+        {
+          success: false,
+          error: "Password is required",
+        } as IRetailerAuthResponse,
         { status: 400 }
       );
     }
 
-    if (!body.name || typeof body.name !== 'string' || body.name.trim().length === 0) {
+    if (
+      !body.name ||
+      typeof body.name !== "string" ||
+      body.name.trim().length === 0
+    ) {
       return NextResponse.json(
-        { success: false, error: 'Name is required' } as IRetailerAuthResponse,
+        { success: false, error: "Name is required" } as IRetailerAuthResponse,
         { status: 400 }
       );
     }
 
-    if (!body.businessName || typeof body.businessName !== 'string' || body.businessName.trim().length === 0) {
+    if (
+      !body.businessName ||
+      typeof body.businessName !== "string" ||
+      body.businessName.trim().length === 0
+    ) {
       return NextResponse.json(
-        { success: false, error: 'Business name is required' } as IRetailerAuthResponse,
+        {
+          success: false,
+          error: "Business name is required",
+        } as IRetailerAuthResponse,
         { status: 400 }
       );
     }
 
-    if (!body.uniqueSlug || typeof body.uniqueSlug !== 'string' || body.uniqueSlug.trim().length === 0) {
+    if (
+      !body.uniqueSlug ||
+      typeof body.uniqueSlug !== "string" ||
+      body.uniqueSlug.trim().length === 0
+    ) {
       return NextResponse.json(
-        { success: false, error: 'Unique slug is required' } as IRetailerAuthResponse,
+        {
+          success: false,
+          error: "Unique slug is required",
+        } as IRetailerAuthResponse,
         { status: 400 }
       );
     }
@@ -138,7 +162,10 @@ export async function POST(request: NextRequest) {
     const emailRegex = /^\S+@\S+\.\S+$/;
     if (!emailRegex.test(body.email)) {
       return NextResponse.json(
-        { success: false, error: 'Invalid email format' } as IRetailerAuthResponse,
+        {
+          success: false,
+          error: "Invalid email format",
+        } as IRetailerAuthResponse,
         { status: 400 }
       );
     }
@@ -146,7 +173,10 @@ export async function POST(request: NextRequest) {
     // Validate password length
     if (body.password.length < 8) {
       return NextResponse.json(
-        { success: false, error: 'Password must be at least 8 characters long' } as IRetailerAuthResponse,
+        {
+          success: false,
+          error: "Password must be at least 8 characters long",
+        } as IRetailerAuthResponse,
         { status: 400 }
       );
     }
@@ -155,25 +185,39 @@ export async function POST(request: NextRequest) {
     const slugRegex = /^[a-z0-9-]+$/;
     if (!slugRegex.test(body.uniqueSlug.toLowerCase())) {
       return NextResponse.json(
-        { success: false, error: 'Slug can only contain lowercase letters, numbers, and hyphens' } as IRetailerAuthResponse,
+        {
+          success: false,
+          error:
+            "Slug can only contain lowercase letters, numbers, and hyphens",
+        } as IRetailerAuthResponse,
         { status: 400 }
       );
     }
 
     // Check if email already exists
-    const existingUser = await User.findOne({ email: body.email.toLowerCase() });
+    const existingUser = await User.findOne({
+      email: body.email.toLowerCase(),
+    });
     if (existingUser) {
       return NextResponse.json(
-        { success: false, error: 'Email already registered' } as IRetailerAuthResponse,
+        {
+          success: false,
+          error: "Email already registered",
+        } as IRetailerAuthResponse,
         { status: 409 }
       );
     }
 
     // Check if slug already exists
-    const existingSlug = await RetailerProfile.findOne({ uniqueSlug: body.uniqueSlug.toLowerCase() });
+    const existingSlug = await RetailerProfile.findOne({
+      uniqueSlug: body.uniqueSlug.toLowerCase(),
+    });
     if (existingSlug) {
       return NextResponse.json(
-        { success: false, error: 'Slug already taken' } as IRetailerAuthResponse,
+        {
+          success: false,
+          error: "Slug already taken",
+        } as IRetailerAuthResponse,
         { status: 409 }
       );
     }
@@ -185,7 +229,7 @@ export async function POST(request: NextRequest) {
     const user = await User.create({
       email: body.email.toLowerCase(),
       name: body.name.trim(),
-      userType: 'retailer',
+      userType: "retailer",
     });
 
     // Create retailer profile
@@ -206,12 +250,12 @@ export async function POST(request: NextRequest) {
     await UserAuth.create({
       userId: user._id.toString(),
       passwordHash,
-      provider: 'email',
+      provider: "email",
       // googleId is intentionally omitted for email authentication
     });
 
-    // Generate JWT token
-    const token = generateToken(user._id.toString());
+    // Generate JWT token with userType
+    const token = generateToken(user._id.toString(), user.userType);
 
     // Prepare safe user object to return
     const safeUser: IUser = {
@@ -235,20 +279,25 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    console.error('Error in retailer registration:', error);
+    console.error("Error in retailer registration:", error);
 
     // Handle duplicate key errors
-    if (error instanceof Error && error.message.includes('duplicate')) {
+    if (error instanceof Error && error.message.includes("duplicate")) {
       return NextResponse.json(
-        { success: false, error: 'Email or slug already exists' } as IRetailerAuthResponse,
+        {
+          success: false,
+          error: "Email or slug already exists",
+        } as IRetailerAuthResponse,
         { status: 409 }
       );
     }
 
     return NextResponse.json(
-      { success: false, error: 'Failed to register retailer' } as IRetailerAuthResponse,
+      {
+        success: false,
+        error: "Failed to register retailer",
+      } as IRetailerAuthResponse,
       { status: 500 }
     );
   }
 }
-
