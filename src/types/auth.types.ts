@@ -3,12 +3,12 @@
  * Defines structures for auth requests, responses, and JWT payloads
  */
 
-import type { IUser } from './user.types';
+import type { IUser } from "./user.types";
 
 // JWT payload structure
 export interface IJWTPayload {
   userId: string;
-  userType: 'regular' | 'retailer' | 'admin';
+  userType: "regular" | "retailer" | "admin";
   iat?: number; // Issued at
   exp?: number; // Expiration
 }
@@ -103,3 +103,15 @@ export interface IAdminAddRetailerResponse {
   error?: string;
 }
 
+export interface IUserSignupRequest {
+  email: string;
+  password: string;
+  name: string;
+}
+
+export interface IUserSignupResponse {
+  success: boolean;
+  token?: string;
+  user?: IUser;
+  error?: string;
+}
