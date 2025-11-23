@@ -5,7 +5,7 @@
 
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import Link from "next/link";
@@ -20,6 +20,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Download, Printer, QrCode } from "lucide-react";
 import type { IList } from "@/types/list.types";
 
 export default function RetailerDashboardPage() {
@@ -35,7 +43,10 @@ export default function RetailerDashboardPage() {
   const [retailerProfile, setRetailerProfile] = useState<{
     isApproved: boolean;
     isActive: boolean;
+    businessName?: string;
+    uniqueSlug?: string;
   } | null>(null);
+  const [isQRDialogOpen, setIsQRDialogOpen] = useState(false);
 
   // Redirect if not authenticated or not a retailer
   useEffect(() => {
@@ -62,6 +73,8 @@ export default function RetailerDashboardPage() {
           setRetailerProfile({
             isApproved: profileData.data.isApproved || false,
             isActive: profileData.data.isActive || false,
+            businessName: profileData.data.businessName,
+            uniqueSlug: profileData.data.uniqueSlug,
           });
         }
       } catch (err) {
@@ -308,6 +321,18 @@ export default function RetailerDashboardPage() {
               Assigned Lists ({filteredLists.length})
             </h2>
             <div className="flex gap-2">
+              {/* QR Code Button */}
+              {retailerProfile?.isApproved && user && (
+                <Button
+                  onClick={() => setIsQRDialogOpen(true)}
+                  variant="outline"
+                  size="sm"
+                  className="border-blue-600 text-blue-600 hover:bg-blue-50"
+                >
+                  <QrCode className="h-4 w-4 mr-2" />
+                  View QR Code
+                </Button>
+              )}
               <Button
                 onClick={() => setViewMode("list")}
                 variant={viewMode === "list" ? "default" : "outline"}
@@ -376,6 +401,17 @@ export default function RetailerDashboardPage() {
             </div>
           </div>
         </div>
+
+        {/* QR Code Dialog */}
+        {retailerProfile?.isApproved && user && (
+          <QRCodeDialog
+            isOpen={isQRDialogOpen}
+            onClose={() => setIsQRDialogOpen(false)}
+            retailerId={user._id}
+            businessName={retailerProfile.businessName || "Your Store"}
+            uniqueSlug={retailerProfile.uniqueSlug || ""}
+          />
+        )}
 
         {/* Error Message */}
         {error && (
@@ -960,4 +996,221 @@ function getStatusColor(status: string): string {
     default:
       return "#999";
   }
+}
+
+// QR Code Dialog Component
+function QRCodeDialog({
+  isOpen,
+  onClose,
+  retailerId,
+  businessName,
+  uniqueSlug,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  retailerId: string;
+  businessName: string;
+  uniqueSlug: string;
+}) {
+  const [qrCodeUrl, setQrCodeUrl] = useState<string>("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string>("");
+  const qrCodeUrlRef = useRef<string>("");
+
+  useEffect(() => {
+    const fetchQRCode = async () => {
+      try {
+        setIsLoading(true);
+        setError("");
+
+        // Cleanup previous URL if exists
+        if (qrCodeUrlRef.current) {
+          URL.revokeObjectURL(qrCodeUrlRef.current);
+        }
+
+        const token = localStorage.getItem("auth_token");
+        const response = await fetch(
+          `/api/retailer/${retailerId}/qr-code?size=512`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to generate QR code");
+        }
+
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        qrCodeUrlRef.current = url;
+        setQrCodeUrl(url);
+      } catch (err) {
+        console.error("Error fetching QR code:", err);
+        setError("Failed to load QR code");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (isOpen) {
+      fetchQRCode();
+    }
+
+    // Cleanup function
+    return () => {
+      if (qrCodeUrlRef.current) {
+        URL.revokeObjectURL(qrCodeUrlRef.current);
+      }
+    };
+  }, [retailerId, isOpen]);
+
+  const handleDownload = async () => {
+    try {
+      const token = localStorage.getItem("auth_token");
+      const response = await fetch(
+        `/api/retailer/${retailerId}/qr-code?size=1024`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to download QR code");
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${businessName.replace(/[^a-z0-9]/gi, "-")}-qr-code.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error("Error downloading QR code:", err);
+      alert("Failed to download QR code. Please try again.");
+    }
+  };
+
+  const handlePrint = () => {
+    window.open(`/retailers/qr-print?retailerId=${retailerId}`, "_blank");
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-blue-100 rounded-lg">
+              <QrCode className="h-6 w-6 text-blue-600" />
+            </div>
+            <div>
+              <DialogTitle className="text-xl text-gray-900">
+                Your Store QR Code
+              </DialogTitle>
+              <DialogDescription className="text-sm text-gray-600">
+                Share this QR code so customers can connect with your store
+              </DialogDescription>
+            </div>
+          </div>
+        </DialogHeader>
+
+        <div className="flex flex-col md:flex-row gap-6 items-center md:items-start py-4">
+          {/* QR Code Display */}
+          <div className="flex-shrink-0">
+            {isLoading ? (
+              <div className="w-64 h-64 bg-gray-100 rounded-lg flex items-center justify-center">
+                <div className="text-gray-400">Loading QR code...</div>
+              </div>
+            ) : error ? (
+              <div className="w-64 h-64 bg-red-50 rounded-lg flex items-center justify-center border-2 border-red-200">
+                <div className="text-red-600 text-center px-4">
+                  {error}
+                  <br />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-2"
+                    onClick={() => window.location.reload()}
+                  >
+                    Retry
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="p-4 bg-white rounded-lg shadow-md border-2 border-gray-200">
+                <img
+                  src={qrCodeUrl}
+                  alt="Store QR Code"
+                  className="w-64 h-64"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Store Info and Actions */}
+          <div className="flex-1 space-y-4">
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                {businessName}
+              </h3>
+              <p className="text-sm text-gray-600">
+                Slug:{" "}
+                <span className="font-mono text-gray-800">{uniqueSlug}</span>
+              </p>
+            </div>
+
+            <div className="bg-blue-50 rounded-lg p-4 border border-blue-100">
+              <p className="text-sm text-blue-800 flex items-start gap-2">
+                <svg
+                  className="w-5 h-5 mt-0.5 flex-shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+                <span>
+                  Customers can scan this QR code with their phone camera or QR
+                  scanner app to quickly connect with your store and start
+                  creating grocery lists.
+                </span>
+              </p>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex flex-wrap gap-3">
+              <Button
+                onClick={handleDownload}
+                disabled={isLoading || !!error}
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                <Download className="h-4 w-4 mr-2" />
+                Download QR Code
+              </Button>
+              <Button
+                onClick={handlePrint}
+                disabled={isLoading || !!error}
+                variant="outline"
+                className="border-blue-600 text-blue-600 hover:bg-blue-50"
+              >
+                <Printer className="h-4 w-4 mr-2" />
+                Print QR Code
+              </Button>
+            </div>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
 }
