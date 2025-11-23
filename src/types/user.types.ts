@@ -45,6 +45,12 @@ export interface IRetailerProfile {
   address?: string;
   phone?: string;
   uniqueSlug: string;
+  isApproved: boolean;
+  approvedAt?: Date | null;
+  approvedBy?: string | null;
+  isActive: boolean;
+  inactivatedAt?: Date | null;
+  inactivatedBy?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -57,6 +63,12 @@ export interface IRetailerProfileDocument {
   address?: string;
   phone?: string;
   uniqueSlug: string;
+  isApproved: boolean;
+  approvedAt?: Date | null;
+  approvedBy?: string | null;
+  isActive: boolean;
+  inactivatedAt?: Date | null;
+  inactivatedBy?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

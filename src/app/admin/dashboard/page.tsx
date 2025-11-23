@@ -28,7 +28,11 @@ import {
   MapPin,
   Link2,
   Calendar,
+  CheckCircle2,
+  XCircle,
+  Loader2,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 interface Retailer {
   _id: string;
@@ -43,6 +47,12 @@ interface Retailer {
   address?: string;
   phone?: string;
   uniqueSlug: string;
+  isApproved?: boolean;
+  approvedAt?: string | null;
+  approvedBy?: string | null;
+  isActive?: boolean;
+  inactivatedAt?: string | null;
+  inactivatedBy?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -298,6 +308,101 @@ export default function AdminDashboardPage() {
     });
   };
 
+  // State for tracking which retailers are being updated
+  const [updatingRetailers, setUpdatingRetailers] = useState<Set<string>>(
+    new Set()
+  );
+
+  // Handle approval status toggle
+  const handleToggleApproval = async (
+    retailerId: string,
+    currentStatus: boolean
+  ) => {
+    if (!token) return;
+
+    try {
+      setUpdatingRetailers((prev) => new Set(prev).add(retailerId));
+
+      const response = await fetch(
+        `/api/admin/retailers/${retailerId}/approve`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            isApproved: !currentStatus,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        alert(data.error || "Failed to update approval status");
+        return;
+      }
+
+      // Refresh retailers list
+      await fetchRetailers();
+    } catch (err) {
+      console.error("Error updating approval status:", err);
+      alert("An error occurred while updating approval status");
+    } finally {
+      setUpdatingRetailers((prev) => {
+        const next = new Set(prev);
+        next.delete(retailerId);
+        return next;
+      });
+    }
+  };
+
+  // Handle active status toggle
+  const handleToggleActive = async (
+    retailerId: string,
+    currentStatus: boolean
+  ) => {
+    if (!token) return;
+
+    try {
+      setUpdatingRetailers((prev) => new Set(prev).add(retailerId));
+
+      const response = await fetch(
+        `/api/admin/retailers/${retailerId}/activate`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            isActive: !currentStatus,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        alert(data.error || "Failed to update active status");
+        return;
+      }
+
+      // Refresh retailers list
+      await fetchRetailers();
+    } catch (err) {
+      console.error("Error updating active status:", err);
+      alert("An error occurred while updating active status");
+    } finally {
+      setUpdatingRetailers((prev) => {
+        const next = new Set(prev);
+        next.delete(retailerId);
+        return next;
+      });
+    }
+  };
+
   // Show 404 if not admin
   if (!authLoading && (!user || user.userType !== "admin")) {
     return (
@@ -515,99 +620,251 @@ export default function AdminDashboardPage() {
           </Card>
         ) : (
           <div className="space-y-4">
-            {retailers.map((retailer) => (
-              <Card
-                key={retailer._id}
-                className="hover:shadow-lg transition-all duration-200 border-l-4 border-l-blue-500"
-              >
-                <CardContent className="p-6">
-                  <div className="space-y-4">
-                    {/* Header */}
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-start gap-3 flex-1">
-                        <div className="p-2 bg-blue-50 rounded-lg">
-                          <Building2 className="h-5 w-5 text-blue-600" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xl font-bold text-gray-900 mb-1 truncate">
-                            {retailer.businessName}
-                          </h3>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-100 text-gray-700 rounded-md text-xs font-medium">
-                              <Link2 className="h-3 w-3" />
-                              {retailer.uniqueSlug}
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-100 text-gray-700 rounded-md text-xs">
-                              <Calendar className="h-3 w-3" />
-                              {formatDate(retailer.createdAt)}
-                            </span>
+            {retailers.map((retailer) => {
+              const isApproved = retailer.isApproved ?? false;
+              const isActive = retailer.isActive ?? false;
+              const isUpdating = updatingRetailers.has(retailer.userId._id);
+
+              // Determine border color based on status
+              let borderColor = "border-l-red-500"; // Unapproved
+              if (isApproved && isActive) {
+                borderColor = "border-l-green-500"; // Approved + Active
+              } else if (isApproved && !isActive) {
+                borderColor = "border-l-yellow-500"; // Approved + Inactive
+              }
+
+              return (
+                <Card
+                  key={retailer._id}
+                  className={`hover:shadow-lg transition-all duration-200 border-l-4 ${borderColor}`}
+                >
+                  <CardContent className="p-6">
+                    <div className="space-y-4">
+                      {/* Header */}
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-start gap-3 flex-1">
+                          <div className="p-2 bg-blue-50 rounded-lg">
+                            <Building2 className="h-5 w-5 text-blue-600" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <h3 className="text-xl font-bold text-gray-900 mb-1 truncate">
+                              {retailer.businessName}
+                            </h3>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-100 text-gray-700 rounded-md text-xs font-medium">
+                                <Link2 className="h-3 w-3" />
+                                {retailer.uniqueSlug}
+                              </span>
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-100 text-gray-700 rounded-md text-xs">
+                                <Calendar className="h-3 w-3" />
+                                {formatDate(retailer.createdAt)}
+                              </span>
+                              {/* Status Badges */}
+                              <Badge
+                                className={`${
+                                  isApproved
+                                    ? "bg-green-500 hover:bg-green-600"
+                                    : "bg-red-500 hover:bg-red-600"
+                                } text-white`}
+                              >
+                                {isApproved ? (
+                                  <>
+                                    <CheckCircle2 className="h-3 w-3 mr-1" />
+                                    Approved
+                                  </>
+                                ) : (
+                                  <>
+                                    <XCircle className="h-3 w-3 mr-1" />
+                                    Unapproved
+                                  </>
+                                )}
+                              </Badge>
+                              <Badge
+                                className={`${
+                                  isActive
+                                    ? "bg-blue-500 hover:bg-blue-600"
+                                    : "bg-gray-500 hover:bg-gray-600"
+                                } text-white`}
+                              >
+                                {isActive ? (
+                                  <>
+                                    <CheckCircle2 className="h-3 w-3 mr-1" />
+                                    Active
+                                  </>
+                                ) : (
+                                  <>
+                                    <XCircle className="h-3 w-3 mr-1" />
+                                    Inactive
+                                  </>
+                                )}
+                              </Badge>
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
 
-                    {/* Details Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-gray-100">
-                      {/* Email */}
-                      <div className="flex items-start gap-3">
-                        <Mail className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-0.5">
-                            Email
-                          </p>
-                          <p className="text-sm text-gray-900 break-words">
-                            {retailer.userId?.email || "N/A"}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Owner */}
-                      <div className="flex items-start gap-3">
-                        <User className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-0.5">
-                            Owner
-                          </p>
-                          <p className="text-sm text-gray-900">
-                            {retailer.userId?.name || "N/A"}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Phone */}
-                      {retailer.phone && (
+                      {/* Details Grid */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-gray-100">
+                        {/* Email */}
                         <div className="flex items-start gap-3">
-                          <Phone className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
+                          <Mail className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
                           <div className="min-w-0 flex-1">
                             <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-0.5">
-                              Phone
-                            </p>
-                            <p className="text-sm text-gray-900">
-                              {retailer.phone}
-                            </p>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Address */}
-                      {retailer.address && (
-                        <div className="flex items-start gap-3">
-                          <MapPin className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-0.5">
-                              Address
+                              Email
                             </p>
                             <p className="text-sm text-gray-900 break-words">
-                              {retailer.address}
+                              {retailer.userId?.email || "N/A"}
                             </p>
                           </div>
                         </div>
-                      )}
+
+                        {/* Owner */}
+                        <div className="flex items-start gap-3">
+                          <User className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-0.5">
+                              Owner
+                            </p>
+                            <p className="text-sm text-gray-900">
+                              {retailer.userId?.name || "N/A"}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Phone */}
+                        {retailer.phone && (
+                          <div className="flex items-start gap-3">
+                            <Phone className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-0.5">
+                                Phone
+                              </p>
+                              <p className="text-sm text-gray-900">
+                                {retailer.phone}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Address */}
+                        {retailer.address && (
+                          <div className="flex items-start gap-3">
+                            <MapPin className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-0.5">
+                                Address
+                              </p>
+                              <p className="text-sm text-gray-900 break-words">
+                                {retailer.address}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Status Toggles */}
+                      <div className="pt-4 border-t border-gray-200">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {/* Approval Toggle */}
+                          <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            <div className="flex-1">
+                              <p className="text-sm font-medium text-gray-900">
+                                Approval Status
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                {isApproved
+                                  ? retailer.approvedAt
+                                    ? `Approved on ${formatDate(
+                                        retailer.approvedAt
+                                      )}`
+                                    : "Approved"
+                                  : "Awaiting approval"}
+                              </p>
+                            </div>
+                            <Button
+                              onClick={() =>
+                                handleToggleApproval(
+                                  retailer.userId._id,
+                                  isApproved
+                                )
+                              }
+                              disabled={isUpdating}
+                              variant={isApproved ? "default" : "outline"}
+                              size="sm"
+                              className={
+                                isApproved
+                                  ? "bg-green-500 hover:bg-green-600"
+                                  : ""
+                              }
+                            >
+                              {isUpdating ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : isApproved ? (
+                                <>
+                                  <CheckCircle2 className="h-4 w-4 mr-1" />
+                                  Approved
+                                </>
+                              ) : (
+                                <>
+                                  <XCircle className="h-4 w-4 mr-1" />
+                                  Approve
+                                </>
+                              )}
+                            </Button>
+                          </div>
+
+                          {/* Active Toggle */}
+                          <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            <div className="flex-1">
+                              <p className="text-sm font-medium text-gray-900">
+                                Active Status
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                {isActive
+                                  ? "Retailer is active"
+                                  : retailer.inactivatedAt
+                                  ? `Inactive since ${formatDate(
+                                      retailer.inactivatedAt
+                                    )}`
+                                  : "Retailer is inactive"}
+                              </p>
+                            </div>
+                            <Button
+                              onClick={() =>
+                                handleToggleActive(
+                                  retailer.userId._id,
+                                  isActive
+                                )
+                              }
+                              disabled={isUpdating}
+                              variant={isActive ? "default" : "outline"}
+                              size="sm"
+                              className={
+                                isActive ? "bg-blue-500 hover:bg-blue-600" : ""
+                              }
+                            >
+                              {isUpdating ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : isActive ? (
+                                <>
+                                  <CheckCircle2 className="h-4 w-4 mr-1" />
+                                  Active
+                                </>
+                              ) : (
+                                <>
+                                  <XCircle className="h-4 w-4 mr-1" />
+                                  Activate
+                                </>
+                              )}
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         )}
 

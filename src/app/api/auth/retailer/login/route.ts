@@ -65,6 +65,7 @@ import { comparePassword } from "@/lib/password";
 import { generateToken } from "@/lib/jwt";
 import User from "@/models/User";
 import UserAuth from "@/models/UserAuth";
+import RetailerProfile from "@/models/RetailerProfile";
 import type {
   IRetailerLoginRequest,
   IRetailerAuthResponse,
@@ -149,8 +150,20 @@ export async function POST(request: NextRequest) {
     // Generate JWT token with userType
     const token = generateToken(user._id.toString(), user.userType);
 
+    // Fetch retailer profile to get approval and active status
+    let isApproved = false;
+    let isActive = false;
+    
+    if (user.retailerProfileId) {
+      const retailerProfile = await RetailerProfile.findById(user.retailerProfileId).lean();
+      if (retailerProfile) {
+        isApproved = retailerProfile.isApproved || false;
+        isActive = retailerProfile.isActive || false;
+      }
+    }
+
     // Prepare safe user object to return
-    const safeUser: IUser = {
+    const safeUser: IUser & { isApproved?: boolean; isActive?: boolean } = {
       _id: user._id.toString(),
       email: user.email,
       name: user.name,
@@ -159,6 +172,8 @@ export async function POST(request: NextRequest) {
       retailerProfileId: user.retailerProfileId?.toString(),
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
+      isApproved,
+      isActive,
     };
 
     // Return success response
@@ -166,8 +181,12 @@ export async function POST(request: NextRequest) {
       {
         success: true,
         token,
-        user: safeUser,
-      } as IRetailerAuthResponse,
+        user: safeUser as IUser,
+        retailerStatus: {
+          isApproved,
+          isActive,
+        },
+      } as IRetailerAuthResponse & { retailerStatus?: { isApproved: boolean; isActive: boolean } },
       { status: 200 }
     );
   } catch (error) {

@@ -258,6 +258,8 @@ export async function GET(request: NextRequest) {
       .skip(skip)
       .limit(limit)
       .populate("userId", ["_id", "email", "name", "picture", "userType"])
+      .populate("approvedBy", ["_id", "name", "email"])
+      .populate("inactivatedBy", ["_id", "name", "email"])
       .lean();
     const total = await RetailerProfile.countDocuments(query);
 
@@ -457,13 +459,15 @@ export async function POST(request: NextRequest) {
       userType: "retailer",
     });
 
-    // Create retailer profile
+    // Create retailer profile with default approval and active status (both false)
     const retailerProfile = await RetailerProfile.create({
       userId: user._id,
       businessName: body.businessName.trim(),
       address: body.address?.trim(),
       phone: body.phone?.trim(),
       uniqueSlug: body.uniqueSlug.toLowerCase().trim(),
+      isApproved: false,
+      isActive: false,
     });
 
     // Update user with retailer profile ID

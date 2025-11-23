@@ -232,13 +232,15 @@ export async function POST(request: NextRequest) {
       userType: "retailer",
     });
 
-    // Create retailer profile
+    // Create retailer profile with default approval and active status (both false)
     const retailerProfile = await RetailerProfile.create({
       userId: user._id,
       businessName: body.businessName.trim(),
       address: body.address?.trim(),
       phone: body.phone?.trim(),
       uniqueSlug: body.uniqueSlug.toLowerCase().trim(),
+      isApproved: false,
+      isActive: false,
     });
 
     // Update user with retailer profile ID
