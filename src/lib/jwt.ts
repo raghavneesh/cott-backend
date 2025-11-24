@@ -9,17 +9,19 @@ import type { IJWTPayload } from '@/types/auth.types';
 /**
  * Generate a JWT token for a user
  * @param userId - The user's unique identifier
+ * @param userType - The user's type (regular, retailer, or admin)
  * @returns Signed JWT token string
  */
-export function generateToken(userId: string): string {
+export function generateToken(userId: string, userType: 'regular' | 'retailer' | 'admin'): string {
   // Validate required environment variables
   if (!process.env.JWT_SECRET) {
     throw new Error('JWT_SECRET environment variable is not defined');
   }
 
-  // Create JWT payload with minimal data
+  // Create JWT payload with user data
   const payload: IJWTPayload = {
     userId,
+    userType,
   };
 
   // Sign and return the token

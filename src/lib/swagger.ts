@@ -68,7 +68,7 @@ const options: swaggerJsdoc.Options = {
             },
             userType: {
               type: 'string',
-              enum: ['regular', 'retailer'],
+              enum: ['regular', 'retailer', 'admin'],
               example: 'regular',
             },
             retailerProfileId: {

@@ -59,14 +59,17 @@
  *               $ref: '#/components/schemas/Error'
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { connectToDatabase } from '@/lib/mongodb';
-import { exchangeCodeForUserInfo } from '@/lib/google-auth';
-import { generateToken } from '@/lib/jwt';
-import User from '@/models/User';
-import UserAuth from '@/models/UserAuth';
-import type { IGoogleAuthRequest, IGoogleAuthResponse } from '@/types/auth.types';
-import type { IUser } from '@/types/user.types';
+import { NextRequest, NextResponse } from "next/server";
+import { connectToDatabase } from "@/lib/mongodb";
+import { exchangeCodeForUserInfo } from "@/lib/google-auth";
+import { generateToken } from "@/lib/jwt";
+import User from "@/models/User";
+import UserAuth from "@/models/UserAuth";
+import type {
+  IGoogleAuthRequest,
+  IGoogleAuthResponse,
+} from "@/types/auth.types";
+import type { IUser } from "@/types/user.types";
 
 export async function POST(request: NextRequest) {
   try {
@@ -76,7 +79,10 @@ export async function POST(request: NextRequest) {
     // Validate authorization code
     if (!body.code) {
       return NextResponse.json(
-        { success: false, error: 'Authorization code is required' } as IGoogleAuthResponse,
+        {
+          success: false,
+          error: "Authorization code is required",
+        } as IGoogleAuthResponse,
         { status: 400 }
       );
     }
@@ -85,31 +91,37 @@ export async function POST(request: NextRequest) {
     // Pass redirectUri if provided by mobile app
     let googleUserInfo;
     try {
-      googleUserInfo = await exchangeCodeForUserInfo(body.code, body.redirectUri);
+      googleUserInfo = await exchangeCodeForUserInfo(
+        body.code,
+        body.redirectUri
+      );
     } catch (error) {
-      console.error('Google OAuth error:', error);
-      
+      console.error("Google OAuth error:", error);
+
       // Handle specific validation errors with appropriate messages
-      let errorMessage = 'Failed to authenticate with Google';
+      let errorMessage = "Failed to authenticate with Google";
       let statusCode = 401;
-      
+
       if (error instanceof Error) {
         // Email-related errors - provide specific feedback
-        if (error.message.includes('Email not provided')) {
-          errorMessage = 'Email permission required. Please allow access to your email.';
+        if (error.message.includes("Email not provided")) {
+          errorMessage =
+            "Email permission required. Please allow access to your email.";
           statusCode = 403; // Forbidden - missing required permission
-        } else if (error.message.includes('Email not verified')) {
-          errorMessage = 'Email must be verified by Google. Please verify your email and try again.';
+        } else if (error.message.includes("Email not verified")) {
+          errorMessage =
+            "Email must be verified by Google. Please verify your email and try again.";
           statusCode = 403;
-        } else if (error.message.includes('Invalid email format')) {
-          errorMessage = 'Invalid email received from Google. Please contact support.';
+        } else if (error.message.includes("Invalid email format")) {
+          errorMessage =
+            "Invalid email received from Google. Please contact support.";
           statusCode = 400; // Bad request
-        } else if (error.message.includes('Google user ID not provided')) {
-          errorMessage = 'Unable to identify Google account. Please try again.';
+        } else if (error.message.includes("Google user ID not provided")) {
+          errorMessage = "Unable to identify Google account. Please try again.";
           statusCode = 400;
         }
       }
-      
+
       return NextResponse.json(
         { success: false, error: errorMessage } as IGoogleAuthResponse,
         { status: statusCode }
@@ -141,10 +153,10 @@ export async function POST(request: NextRequest) {
       }
     } else {
       // New user - create both User and UserAuth documents
-      
+
       // Check if user with this email already exists
       const existingUser = await User.findOne({ email: googleUserInfo.email });
-      
+
       if (existingUser) {
         // User exists but not linked to Google - link them
         user = existingUser;
@@ -161,14 +173,14 @@ export async function POST(request: NextRequest) {
       userAuth = await UserAuth.create({
         userId: user._id.toString(),
         googleId: googleUserInfo.id,
-        provider: 'google',
+        provider: "google",
       });
     }
 
-    // Generate JWT token
-    const token = generateToken(user._id.toString());
+    // Generate JWT token with userType
+    const token = generateToken(user._id.toString(), user.userType);
 
-    console.log('JWT token:', token);
+    console.log("JWT token:", token);
 
     // Prepare safe user object to return (no sensitive data)
     const safeUser: IUser = {
@@ -192,11 +204,10 @@ export async function POST(request: NextRequest) {
       { status: 200 }
     );
   } catch (error) {
-    console.error('Error in Google OAuth route:', error);
+    console.error("Error in Google OAuth route:", error);
     return NextResponse.json(
-      { success: false, error: 'Internal server error' } as IGoogleAuthResponse,
+      { success: false, error: "Internal server error" } as IGoogleAuthResponse,
       { status: 500 }
     );
   }
 }
-

@@ -3,66 +3,69 @@
  * Stores public user information that is safe to send via API
  */
 
-import mongoose, { Schema, Model } from 'mongoose';
-import type { IUserDocument } from '@/types/user.types';
+import mongoose, { Schema, Model } from "mongoose";
+import type { IUserDocument } from "@/types/user.types";
 
 // Define AttachedRetailer sub-schema (embedded within User)
 // Stores retailer reference with metadata like lastUsed for sorting
 // Note: Index is defined at the schema level, not here to avoid duplicates
-const attachedRetailerSchema = new Schema({
-  retailerId: {
-    type: Schema.Types.ObjectId,
-    ref: 'User',
-    required: [true, 'Retailer ID is required'],
-    // Removed index: true - index is defined at schema level to avoid duplicates
+const attachedRetailerSchema = new Schema(
+  {
+    retailerId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: [true, "Retailer ID is required"],
+      // Removed index: true - index is defined at schema level to avoid duplicates
+    },
+    // Timestamp when retailer was first attached to user account
+    attachedAt: {
+      type: Date,
+      default: Date.now,
+      required: true,
+    },
+    // Timestamp when retailer was last used (e.g., when a list was assigned)
+    // Used for sorting retailers by most recently used
+    lastUsed: {
+      type: Date,
+      default: Date.now,
+      required: true,
+    },
   },
-  // Timestamp when retailer was first attached to user account
-  attachedAt: {
-    type: Date,
-    default: Date.now,
-    required: true,
-  },
-  // Timestamp when retailer was last used (e.g., when a list was assigned)
-  // Used for sorting retailers by most recently used
-  lastUsed: {
-    type: Date,
-    default: Date.now,
-    required: true,
-  },
-}, {
-  _id: false, // Disable _id for embedded documents
-});
+  {
+    _id: false, // Disable _id for embedded documents
+  }
+);
 
 // Define User schema with validation
 const userSchema = new Schema<IUserDocument>(
   {
     email: {
       type: String,
-      required: [true, 'Email is required'],
+      required: [true, "Email is required"],
       unique: true,
       lowercase: true,
       trim: true,
-      match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address'],
+      match: [/^\S+@\S+\.\S+$/, "Please provide a valid email address"],
     },
     name: {
       type: String,
-      required: [true, 'Name is required'],
+      required: [true, "Name is required"],
       trim: true,
-      minlength: [1, 'Name cannot be empty'],
-      maxlength: [100, 'Name cannot exceed 100 characters'],
+      minlength: [1, "Name cannot be empty"],
+      maxlength: [100, "Name cannot exceed 100 characters"],
     },
     picture: {
       type: String,
       trim: true,
     },
-    // User type: regular user or retailer
+    // User type: regular user, retailer, or admin
     userType: {
       type: String,
       enum: {
-        values: ['regular', 'retailer'],
-        message: 'User type must be regular or retailer',
+        values: ["regular", "retailer", "admin"],
+        message: "User type must be regular, retailer, or admin",
       },
-      default: 'regular',
+      default: "regular",
       // Removed index: true - index is defined at schema level to avoid duplicates
     },
     // Reference to RetailerProfile (only for retailer users)
@@ -70,7 +73,7 @@ const userSchema = new Schema<IUserDocument>(
     // Validation is handled in application logic (registration endpoint)
     retailerProfileId: {
       type: Schema.Types.ObjectId,
-      ref: 'RetailerProfile',
+      ref: "RetailerProfile",
     },
     // Array of attached retailers with metadata
     // Only applicable for regular users
@@ -92,11 +95,10 @@ const userSchema = new Schema<IUserDocument>(
 // so we don't need to define it explicitly here
 userSchema.index({ userType: 1 });
 userSchema.index({ retailerProfileId: 1 });
-userSchema.index({ 'attachedRetailers.retailerId': 1 });
+userSchema.index({ "attachedRetailers.retailerId": 1 });
 
 // Ensure only one model instance is created (important for Next.js hot reload)
 const User: Model<IUserDocument> =
-  mongoose.models.User || mongoose.model<IUserDocument>('User', userSchema);
+  mongoose.models.User || mongoose.model<IUserDocument>("User", userSchema);
 
 export default User;
-
