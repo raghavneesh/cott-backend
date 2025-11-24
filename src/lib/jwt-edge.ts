@@ -26,16 +26,17 @@ function getJWTSecret(): Uint8Array {
  * For Node.js runtime routes, use jwt.ts instead
  * 
  * @param userId - The user's unique identifier
+ * @param userType - The user's type (regular, retailer, or admin)
  * @returns Signed JWT token string
  */
-export async function generateTokenEdge(userId: string): Promise<string> {
+export async function generateTokenEdge(userId: string, userType: 'regular' | 'retailer' | 'admin'): Promise<string> {
   const secret = getJWTSecret();
   const expiresIn = process.env.JWT_EXPIRES_IN || '7d';
   
   // Convert expiration to seconds
   const expirationSeconds = parseExpiration(expiresIn);
   
-  const token = await new SignJWT({ userId })
+  const token = await new SignJWT({ userId, userType })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime(Math.floor(Date.now() / 1000) + expirationSeconds)
@@ -60,6 +61,7 @@ export async function verifyTokenEdge(token: string): Promise<IJWTPayload | null
     
     return {
       userId: payload.userId as string,
+      userType: payload.userType as 'regular' | 'retailer' | 'admin',
       iat: payload.iat,
       exp: payload.exp,
     };
